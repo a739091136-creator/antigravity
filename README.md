@@ -1,0 +1,24 @@
+# Antigravity Custom Skills
+
+Personal global skills repository for Google Antigravity (`~/.gemini/config/skills/`).
+
+> **Note**: Keep this repository **private** — skills may reference internal tenant conventions, entity schemas, or workflow configurations.
+
+## Included Skills
+
+| Skill | Purpose |
+| :--- | :--- |
+| `yonbuilder-app-builder` | YonBuilder custom app modeling, Excel import/export, semantic models & scripts |
+| `yonbuilder-frontend-script` | YonBuilder MDF document frontend scripts (`viewModel`), diagnostics & preview verification |
+| `yonsuite-dashboard-builder` | YonSuite analytics dashboards (`report-21`), SQL semantic models & row-level permissions |
+| `yonsuite-report-builder` | YonSuite free reports (`report-51`), filter bindings, formulas & formatting |
+| `yonsuite-workflow-approver` | YonSuite workflow dynamic approvers via mapping entities, feature fields & `#AROUND_PROCESS` |
+| `yonsuite-workflow-script` | YonSuite workflow `脚本环节` (`AbstractTrigger`), process variables & `YonQL` approver routing |
+
+## Sync Across Machines
+
+- **First-time setup on another machine** (clone directly into `~/.gemini/config/skills`):
+  - Windows PowerShell: `git clone <PRIVATE_REPO_URL> "$env:USERPROFILE\.gemini\config\skills"`
+  - macOS / Linux: `git clone <PRIVATE_REPO_URL> ~/.gemini/config/skills`
+- **Pull latest updates**: `git -C ~/.gemini/config/skills pull --rebase`
+- **Push local changes**: `git -C ~/.gemini/config/skills add -A && git -C ~/.gemini/config/skills commit -m "update skills" && git -C ~/.gemini/config/skills push`
