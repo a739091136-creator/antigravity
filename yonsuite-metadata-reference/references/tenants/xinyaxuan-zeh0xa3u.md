@@ -1,0 +1,60 @@
+# 租户差异档案：四川新雅轩食品有限公司（`zeh0xa3u`）
+
+> 核查日期：2026-12-25 ｜ 地址：`https://c4.yonyoucloud.com/` ｜ 标准物理表见上级 `../standard-schema-and-sql.md`
+
+## 1. 租户特有标识与特征槽位映射
+
+| 差异项 | 本租户核实值 |
+| :--- | :--- |
+| **租户 ID (`ytenant_id` / `tenant_id`)** | `zeh0xa3u` / `4108950636729600` |
+| **YonBuilder 对象前缀** | `o85182_`（子实体 `o85182_<后缀>Child1`） |
+| **RLS 全量白名单角色** | `GLY`, `rl006`, `YWGLY1` |
+| **客户特征槽位 (`merchant_character_1`)** | `vcol2` -> `bd_cust_doc` = **客户级别**；`lcol1` -> `merchant` = **客户总公司**；`vcol55`（纯文本，特征编码 `khpp`，不关联档案）= **客户品牌**（另：`vcol53`=`dps` 店面数、`vcol52`=`njyze` 预估年合作额、`vcol51`=城市） |
+| **CRM 有效拜访口径 (`yycrm.act_action`)** | 租户配置 `issignin=true, issignout=false`（未开签退，`sign_out_id` 全空，**不可过滤签退**）；有效已完成口径：`ytenant_id='${var('租户id')}' AND finished_condition='1'` 且关联 `act_actiontypesetting.associationBusinessObject='0'`（无 `dr` 列） |
+| **订单行特征槽位 (`orderdetail_character_define_1`)** | `vcol8` -> `bd_cust_doc` = **异常分类**（见 `DDYCTJ`） |
+| **应用内枚举现状** | 已有自建应用下「枚举管理」均为空（0 条） |
+
+## 2. 本租户 YonBuilder 自建/扩展应用清单（共 30 个）
+
+### 自建应用（自）
+| 应用名称 | 应用编码 | 领域 | 状态 | 已知对象 / 备注 |
+| :--- | :--- | :--- | :---: | :--- |
+| 销售目标与重点客户管理 | `AT258C9AF652740002` | 销售服务 | 开发中 | 枚举 `progress_status_C` (`NORMAL`/`DELAY`)、`month_enum_C` (`1`~`12`)；对象 `o85182_BMXSMB`/`GRXSMB`/`ZDKHMB`/`ZDKHJD` |
+| 样品申请 | `AT258C006A53740002` | 销售服务 | 未发布 | `o85182_tyyp` / `o85182_tyypChild1` |
+| OA表单参照 | `AT2567B74C52540012` | 协同办公 | 未发布 | — |
+| 计件工资 | `AT255D129253E4000A` | 生产制造 | 已发布 | 7 个 `o85182_` 对象（含 `o85182_PKSJ`、`o85182_CJYCN`）；含 `cxcn` API |
+| 销售报价变更单 | `AT25521DF653E40008` | 销售服务 | 已发布 | — |
+| 商机参照 | `AT252D352A52E8000A` | CRM | 未发布 | 空应用 |
+| 销售预测 | `AT250604F65300000D` | 销售服务 | 已发布 | `o85182_xsyc` / `o85182_xsycChild1` |
+| 任务达成 | `AT24F6022053A80010` | 销售服务 | 未发布 | `o85182_xsrwdc`（销售任务达成，已发布） |
+| 订单下推回写 | `AT24E125BE52D00013` | 销售服务 | 已发布 | 2 个对象 + `o85182_ddxthx_invokeFeScript_fb6f` |
+| 审批 / 销售分析 / 销售订单统计 | `XTLCZX` / `NCP232AF41852A40010` / `NCP230EB224523C0019` | 平台/销售 | 未/未/已 | 销售订单统计为仪表板应用 |
+| 生产派单 / 应付查询-业务 / 银行记账登记管理 | `AT1FF4990253080003` / `AT1FAFB6F652C80002` / `AT1E3F191852B8000B` | 制造/财务/建模 | 已/未/已 | — |
+
+### 扩展应用（扩）
+`DPMCUS`（客户信息）、`ACT`（行为管理，含 `act_followrecordcard_invokeFeScript_9b6b`）、`SFA`（销售自动化，含 `sfa_opptcard_invokeFeScript_7503`）、`SCMSA`（销售管理，含 `sqLCES`/`tzbz`/`sqlTest` 与 `voucher_order_invokeFeScript_4470`）、`SQ`、`SDDC`、`Marketingpublic`、`HRED`、`EAR`、`EAP`、`CM`、`RBSM`、`ST`、`PO`、`GZTBDM`、`ED`。
+
+## 3. 本租户既有自建语义模型索引
+- `/销售分析`：`salesout_analysis`（销售出库分析，供应链仓）、`customer_sales_collection`（客户销售与回款分析，供应链仓）、`DDYCTJ`（销售订单异常统计，公共仓）、`AR001`、`SD_SA_SO001_copy2`、`grossAnalysis_copy1`
+- `/销售分析`（2026-12-25 新建目标与重点客户模型，全部已验证并保存）：
+  - `SM_KEY_CUST_VISIT`（ID `0af5b0a0-9d2a-4714-93c3-73ee90b73033`，`TP查询仓-营销云`，2026-11 有效拜访 2 条）
+  - `SM_KEY_CUST_SALES`（ID `ba1a222e-4c90-4141-8ca2-d3b9f515f3c4`，`TP查询仓-公共`）
+  - `SM_PERSONAL_TARGET_RPT`（ID `68e440e8-6a37-4570-807c-04adbe2d3b49`，个人销售目标达成，`TP查询仓-公共`，目标明细未填部门时自动关联 `bd_staff.dept_id`，2026 全年出库实绩 `322,724,034.94` / 95 行）
+  - `SM_DEPT_TARGET_RPT`（ID `0c1d0fa0-fd37-4b6e-9be3-c96c48d3efc5`，部门销售目标达成，`TP查询仓-公共`，2026 全年出库实绩 `322,724,034.94` / 19 部门）
+- `/销售报表`（2026-12-25 新建自由报表 `report-51`）：
+  - `个人目标`（ID `84a34c01-ff7e-4dd9-a769-201d8cb556e2`，绑定 `SM_PERSONAL_TARGET_RPT`）
+  - `部门目标`（ID `5222d8a3-423e-4f34-b793-840d6e7a57d8`，绑定 `SM_DEPT_TARGET_RPT`）
+- `/报表模型`：`YSMX_ZGS`（应收明细_总公司_销售出库，公共仓，含 `lcol1` 总公司映射）
+- `/计件工资`：`YGZMXHZ`、`CJCL`（公共仓）
+
+## 4. 本租户待补充槽位（确认或新建后追加）
+- [x] 客户「品牌名」物理列：`merchant_character_1.vcol55`（`khpp` 纯文本）；「大区」= 客户负责人所属部门 `s_dept.name`
+- [x] CRM「有效拜访」口径：`yycrm.act_action` (`finished_condition='1'` + `act_actiontypesetting.associationBusinessObject='0'`)
+- [x] 新建应用 `AT258C9AF652740002`（销售目标与重点客户管理）动态表实证：
+  - Schema：`iuap_yonbuilder_dynamic_ds`（`${context('mdd_schema.developplatform')}`），子表外键列 `foreign_key_varchar`
+  - `o85182_BMXSMB` / `Child1`：`iuap_yonbuilder_o85182_104_o85182_bmxsmb` / `...child1`（PC 页 `PT2705737013124923397` / `PT2705737013124923396`）
+  - `o85182_GRXSMB` / `Child1`：`iuap_yonbuilder_o85182_104_o85182_grxsmb` / `...child1`（PC 页 `PT2705734487686250519` / `PT2705734487686250518`）
+  - `o85182_ZDKHMB` / `Child1`：`iuap_yonbuilder_o85182_104_o85182_zdkhmb` / `...child1`（PC 页 `PT2705730871313302046` / `PT2705730871313302067`；列映射：`int_0`=year, `fidstr_0`=month; 子表 `bigint_0`=customer, `string_0..3`=custCode/brandName/regionName/custLevel, `fidstr_0`=ownerStaff, `decimal_0..1`=yearTarget/monthTarget）
+  - `o85182_ZDKHJD` / `Child1`：`iuap_yonbuilder_o85182_104_o85182_zdkhjd` / `...child1`（PC 页 `PT2705726696605090185` / `PT2705726696605089807`，按钮 `btnFetchData`）
+  - 脚本与授权：后端 `fetchKeyCustProgress`（ID `2705738250077601806`，V1 已启用）；前端 `o85182_ZDKHJD_invokeFeScript_ad08`（ID `2705741265134157848`，V2 已启用）；已开通 `集成配置 -> API授权 -> 语义模型-取数接口 V2`（`/yonbip/CPC/semantic/v1/query`，APPKEY `2e275f9824424fe8990a0f8b76543e05`）
+- [x] 全部 4 张单据、4 个语义模型、2 张自由报表与零脏数据预览终验已收官（整应用发布按规范交由用户自行决定）

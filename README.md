@@ -11,6 +11,8 @@ Personal global skills repository for Google Antigravity (`~/.gemini/config/skil
 | `yonbuilder-app-builder` | YonBuilder custom app modeling, Excel import/export, semantic models & scripts |
 | `yonbuilder-frontend-script` | YonBuilder MDF document frontend scripts (`viewModel`), diagnostics & preview verification |
 | `yonsuite-dashboard-builder` | YonSuite analytics dashboards (`report-21`), SQL semantic models & row-level permissions |
+| `yonsuite-guide` | YonSuite navigation, expense control, travel reimbursement, budget, procurement & troubleshooting guide |
+| `yonsuite-metadata-reference` | Cross-tenant YonSuite/BIP standard physical table schemas, SQL templates & per-tenant diff profiles |
 | `yonsuite-report-builder` | YonSuite free reports (`report-51`), filter bindings, formulas & formatting |
 | `yonsuite-workflow-approver` | YonSuite workflow dynamic approvers via mapping entities, feature fields & `#AROUND_PROCESS` |
 | `yonsuite-workflow-script` | YonSuite workflow `脚本环节` (`AbstractTrigger`), process variables & `YonQL` approver routing |
