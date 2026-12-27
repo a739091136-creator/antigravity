@@ -118,6 +118,22 @@ AND (
 | **业务对象下实体清单** | `/iuap-metadata-base/metadata-designer/businessobject/getEntityListByBOId?boId=<BOID>&version=2&businessObjectCode=<CODE>` | 查看标准/自建业务对象下全部实体，避免在 iframe 盲点 |
 | **租户自建前缀** | `/iuap-metadata-base/metadata-designer/businessobject/getPrefix` | 确认租户自动实体前缀（如 `o85182_`） |
 
+### 3.1 新版工作流设计器（`iuap-apcom-workflownew` / `XTLCZX007`）只读 API 速查
+
+基础路径前缀：`/iuap-apcom-workflownew/ubpm-web-process-designer-be`
+
+| 查询目标 | 方法与路径（相对当前 `https://c*.yonyoucloud.com`） | 用途 |
+| :--- | :--- | :--- |
+| **完整流程定义** | `GET /api/v2/processDesigner?timeout=false&preview=false&modelId=<modelId>&serviceCode=XTLCZX007` | 一次拉取全部节点、分支条件与参与人规则 |
+| **流程关联表单列表** | `GET /api/v2/processes/<modelId>/forms` | 获取当前审批流绑定的表单清单 |
+| **业务对象属性树** | `POST /api/v2/queryBizObjPropTree` | 获取分支条件 / 公式选人可用字段（主子表属性树） |
+| **流程变量定义列表** | `GET /api/v2/processes/<modelId>/variables` | 读取流程变量 `data` 数组及 `startConditions` |
+| **组织树选人定义** | `GET /api/v2/orgTreeDefines` | 查看「按组织树选人」可用组织树定义 |
+| **选人器部门 / 用户查询** | `GET /api/v2/data/dept?modelId=<modelId>&name=`<br>`GET /api/v2/data/user?modelId=<modelId>&pageNumber=1&pageSize=50&name=` | 快速核查部门与用户档案匹配情况 |
+| **设计器综合元数据** | `POST /api/v2/allData` | 一次性拉取设计器基础配置汇总 |
+
+> **抓包提速提示**：内置 `browser` 子代理（`webview_browser`）禁用 `page.evaluate` 且会截断/置空大 JSON 响应体预览（`textLen: 0`）；若需 5 秒内拿到无截断完整流程 JSON 与业务对象字段树，优先配合 `yonsuite-cdp-capture` 在打开或刷新设计器时抓包，彻底避免在 UI 中逐节点盲点 50~100 步。
+
 ### 通用脚本调用规范
 - **前端调后端**：`cb.rest.invokeFunction('<19位脚本ID>', reqData, cb, viewModel, { async: true, diworkCode: viewModel.getDiworkCode() })`
 - **后端调语义模型**：`ObjectStore.openLinker('POST', ObjectStore.env().url + '/iuap-api-gateway/yonbip/CPC/semantic/v1/query', appCode, body)`（优先 `CPC` 网关避免 `sjzt` 未授权；**新建自建应用必须先在 `集成配置 -> API授权 -> 添加` 勾选 `语义模型-取数接口 V2`，否则报 `310037 API未被授权`**）

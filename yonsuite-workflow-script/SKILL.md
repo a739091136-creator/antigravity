@@ -48,7 +48,7 @@ description: >-
    - **`变量名称`**（最长 64，下游选人/分支下拉框展示名称，如 `大区负责人`）。
    - **`数据结构`**：**`单值`**（单审批人 / 单条件值）或 **`数组`**（多审批人集合）。
    - **`数据类型`**：**`文本`**（用户 ID / 人员 ID / 编码）或 **`数值`**（金额/天数/等级等）。
-   - **`关联脚本`**：下拉选择同领域已有脚本（点右侧 **`编辑`** 打开 `funcScript` 编辑器），或直接在下拉框底部输入新脚本名称后点 **`新增`** 创建并自动绑定。
+   - **`关联脚本`**：下拉选择同领域已有脚本（点右侧 **`编辑`** 打开 `funcScript` 编辑器），或直接在下拉框底部输入新脚本名称后点 **`新增`** 创建并自动绑定。**⚠️ `createFunction` 脚本名称禁止包含中文**（否则报 `errcode: 30002, 不能包含中文`），须使用纯英文 ASCII（变量显示名可用中文）。
 3. 确认保存抽屉设置（节点属性表会展示 `序号 | 流程变量名称 | 关联脚本`）。
 
 ### 2. 配置下游消费点（支持 4 类位置）
@@ -90,16 +90,18 @@ exports({ entryPoint: MyTrigger });
 
 ### 3. `YonQL` 查询与防御规范
 - 使用 `ObjectStore.queryByYonQL(sql, domainKey)` 跨域取数（如 `'ucf-org-center'` 查 `bd.adminOrg.AdminOrgVO` 的 `level` / `parent` / `path` / `principal` / `branchleader`；`'ucf-staff-center'` 查 `bd.staff.Staff` 或 `bd.staff.StaffNew` 的 `user_id`）。
-- **4 条防御铁律**：
+- **6 条防御铁律**：
   1. **严禁无保护访问 `res[0].xxx`**：每次 `queryByYonQL` 后必须判 `res && res.length > 0` 以及字段非空，避免部门缺负责人或员工未绑定用户时抛 `TypeError` 中断流程。
   2. **向上爬组织树加防死循环护栏**：按 `level` / `parent` 逐级上溯（如找二级部门负责人）时，除了 `level > targetLevel`，还须检查 `parent` 非空并设最大迭代上限（如 `guard < 20`）。
   3. **遵循 YonQL 语法限制**：显式列字段（禁 `SELECT *`）、`WHERE` 不写布尔字面量（`= true`/`= false`）、查组织加 `enable = 1`。
   4. **单据缺字段时用 `businessKey` 反查**：若目标字段不在 `variablesMap` 中，先解析 `param.businessKey` 得到单据主键，再通过 `ObjectStore.queryByYonQL` 查单据主子表。
+  5. **禁止在循环内调用 `ObjectStore.queryByYonQL`**：YonBuilder 静态校验会直接拦截保存（报错 `010-503-130500: 禁止在循环内执行查询`）；须合并为单次查询或 `IN (...)` 批量查出后在 JS 内存匹配。
+  6. **避开 `YonQL LIKE` 与 `AdminOrgVO` 部门行 `orgid` / 公司行 `parent` 陷阱**：实测部分租户对 `AdminOrgVO` / `Staff` 名称使用 `name like '%关键词%'` 会返回空数组；`bd.adminOrg.AdminOrgVO` 中 `orgtype = 2`（部门）行的 `orgid` 等于部门自身 `id`（非所属公司），查公司直属一级部门须写 `where enable = 1 and orgtype = 2 and parent = '<orgId>'` 并在 JS 中过滤名称；而公司级上下级树（`orgtype = 1`，如配合 `RoleUserDataPermissionVO` 的 `child://`）须查 **`org.func.BaseOrg.parent`**（`AdminOrgVO` 业务单元行 `parent` 常为空）。
 
 ### 4. 返回值契约（严格按规范，勿抄占位示例）
 - **单变量绑定**（匹配该行 `数据结构`：`单值` / `数组`）：
   1. 单值：`return yhid;`（字符串或数值）
-  2. 数组：`return ['uid1', 'uid2'];`（多审批人时 `数据结构` 选 **`数组`**）
+  2. 数组：`return ['uid1', 'uid2'];`（多审批人时 `数据结构` 选 **`数组`**；**⚠️ 无匹配结果时切勿直接 `return []`**，会触发 `Range [1, 0) out of bounds for length 0` 脚本异常，须改返回 **`''`** 让下游审批节点干净触发「未找到参与人」）
   3. JSON 包装：`return { data: yhid };` 或 `return { data: ['uid1', 'uid2'] };`
   4. 指定人员 ID：`return { dataType: 'staff', data: staffId };`（或数组）
 - **选人 ID 类型铁律**：用于 `直接选人 → 流程变量` 时，**默认返回值必须是用户 ID（`Staff.user_id` / `yhtUserId`）**；仅当返回 JSON 显式声明 **`dataType: "staff"`** 时引擎才按员工 ID（`Staff.id` / `AdminOrgVO.principal`）解析，**不支持其他 `dataType`**。

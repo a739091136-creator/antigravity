@@ -11,6 +11,7 @@ Personal global skills repository for Google Antigravity (`~/.gemini/config/skil
 | `yonbuilder-app-builder` | YonBuilder custom app modeling, Excel import/export, semantic models & scripts |
 | `yonbuilder-backend-script` | YonBuilder backend `api脚本` (`AbstractAPIHandler`), cross-domain `YonQL` & `cb.rest.invokeFunction` |
 | `yonbuilder-frontend-script` | YonBuilder MDF document frontend scripts (`viewModel`), diagnostics & preview verification |
+| `yonsuite-cdp-capture` | Automatic Chrome CDP JSON packet capture (`*.yonyoucloud.com` or `--all-domains`), iframe support & Excel export |
 | `yonsuite-dashboard-builder` | YonSuite analytics dashboards (`report-21`), SQL semantic models & row-level permissions |
 | `yonsuite-guide` | YonSuite navigation, expense control, travel reimbursement, budget, procurement & troubleshooting guide |
 | `yonsuite-metadata-reference` | Cross-tenant YonSuite/BIP standard physical table schemas, SQL templates & per-tenant diff profiles |

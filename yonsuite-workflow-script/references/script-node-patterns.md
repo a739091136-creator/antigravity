@@ -305,3 +305,9 @@ exports({ entryPoint: MyTrigger });
 | 某部门没配负责人或已是顶级部门时脚本直接异常中断 | 脚本未判空就访问 `res[0].sjbm` / `res[0].principal` / `resyh[0].user_id` | 每次 YonQL 查询后均做判空，爬树加 `guard < 20` 护栏；无审批人返回 `''`/`[]` 并在下游按需勾选 `找不到人跳过` |
 | 生产日志中泄露敏感 Token | 调试遗留 `console.error(JSON.stringify(param))`，含 `yht_access_token` | 调试只打 `variablesMap` 与 `businessKey`，上线前清除调试日志 |
 | 下游节点勾了 `连岗审批` 但仍重复审批 | 后一环节配置了 `指派`（官方限制） | 按 `XTLCZX007` 规则关闭后一环节指派，或调整节点排布 |
+| `createFunction` 新建脚本报 `errcode: 30002, 不能包含中文` | 工作流脚本名称仅允许 ASCII 字符 | 脚本名改为纯英文（如 `getSingleSourceFinanceApprover`），中文含义写在变量名称上 |
+| 保存脚本报 `010-503-130500: 禁止在循环内执行查询: ObjectStore.queryByYonQL` | YonBuilder 静态校验禁止在 `for`/`while` 循环内发 YonQL | 改为循环外单次查询全量或用 `IN (...)` 批量拉取后，在 JS 内存关联过滤 |
+| `AdminOrgVO` 用 `orgid = <公司ID>` 或 `name like '%财务%'` 查部门返回空数组 | `orgtype=2` 部门行的 `orgid` 为部门自身 `id`（非所属公司），且部分租户多语名称 `LIKE` 匹配失效 | 查公司直属一级部门改用 `orgtype = 2 and parent = '<公司ID>'`，并在 JS 中按 `name` 过滤 |
+| `数组`/`文本` 流程变量脚本返回空数组 `[]` 报 `Range [1, 0) out of bounds for length 0` | 引擎序列化/截取空数组字符串时越界，在脚本环节直接中断 | 无匹配结果或异常时改为 **`return '';`**，让下游审批节点干净提示「未找到参与人」并按勾选控制阻断或跳过 |
+| 用 `bd.adminOrg.AdminOrgVO` 查公司上下级树（配合 `child://`）时 `parent` 全为空 | 公司级（`orgtype = 1`）上下级父子关系存储在 `org.func.BaseOrg`，`AdminOrgVO` 业务单元行 `parent` 常为空 | 改查 `org.func.BaseOrg where enable = 1 and orgtype = 1` 构建祖先链 `parentMap` |
+| `hpaExtCodeLog` 脚本日志单条超长被截断（约 2900 字符） | 后端日志表对单条 `logContent` 有长度截断 | 调试探针按对象拆分多条 `console.error` 或压缩为 `名称 -> 编码` 短汇总 |

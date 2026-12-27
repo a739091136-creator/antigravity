@@ -17,7 +17,7 @@ description: >-
 
 > **详细参考（按需读取）**：
 > - 标准表完整列清单、跨租户 SQL 模板与只读 API 速查：[standard-schema-and-sql.md](./references/standard-schema-and-sql.md)
-> - 已建档租户差异档案（自建应用、特征槽位、角色编码）：查看 `references/tenants/` 目录（例如 [xinyaxuan-zeh0xa3u.md](./references/tenants/xinyaxuan-zeh0xa3u.md)）
+> - 已建档租户差异档案（自建应用、特征槽位、角色编码、审批流拓扑）：查看 `references/tenants/` 目录（例如 [xinyaxuan-zeh0xa3u.md](./references/tenants/xinyaxuan-zeh0xa3u.md)、[daohong-f50j076x.md](./references/tenants/daohong-f50j076x.md)）
 
 ---
 
@@ -52,4 +52,5 @@ description: >-
    - 语义模型定义与 SQL：`/semantic/model/get/<modelId>`
    - 应用下业务对象清单：`/iuap-metadata-base/metadata-designer/businessobject/getLitByAppCode?appCode=<APP>`
    - 业务对象下实体清单：`/iuap-metadata-base/metadata-designer/businessobject/getEntityListByBOId?boId=<BOID>&version=2&businessObjectCode=<CODE>`
+   - 审批流完整定义与变量/字段树：`/iuap-apcom-workflownew/ubpm-web-process-designer-be/api/v2/processDesigner?timeout=false&preview=false&modelId=<modelId>&serviceCode=XTLCZX007`（内置浏览器对大响应体截断时，配合 `yonsuite-cdp-capture` 刷新一次即可无截断落盘，避免逐节点 UI 点击）
 4. **嵌套 iframe 止损红线**：在「业务模型管理」等嵌套 iframe 页面，若坐标点击连续 2 次无网络响应，**立即停止盲试坐标**，改走语义模型数据源字段树或上述只读 API。

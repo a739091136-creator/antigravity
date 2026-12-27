@@ -25,13 +25,21 @@ description: >-
 
 ## 阶段一：先摸底流程设计器与方案选型
 
+### 0. 极速摸底提效规范（禁止 50+ 步逐节点盲点 UI）
+1. **先查本地租户档案**：先读 `yonsuite-metadata-reference/references/tenants/`，命中则直接复用组织树、既有流程拓扑与选人公式，不重复摸底。
+2. **优先 CDP 一次抓全量模型 JSON**：打开/刷新新版设计器时，通过 `yonsuite-cdp-capture` 捕获 `/iuap-apcom-workflownew/ubpm-web-process-designer-be/api/v2/processDesigner`、`/processes/<modelId>/forms`、`/processes/<modelId>/variables` 与 `POST /queryBizObjPropTree`（完整速查见 `yonsuite-metadata-reference`），5 秒拿到全部节点/分支/选人配置，替代人工逐个点击。
+3. **纯内置浏览器摸底设硬预算（≤20 步）**：若未启 CDP，仅点击**目标分支 + 目标待改节点 + 1~2 个同类参考节点**，**禁止逐个点开每个节点的「操作/高级」全量开关抄录**；遇到同名分支（如多个 `分支12`）务必记录 ID 前缀与画布位置。
+4. **摸底即沉淀**：首次摸底新租户或新审批流后，立即将组织编码、流程 `modelId`、核心字段与选人惯例追加写入 `yonsuite-metadata-reference/references/tenants/<tenant>.md`。
+
 在决定写 `脚本环节` 还是用业务字段回写前，先只读核查目标审批流（`iuap-apcom-workflownew` 新版设计器 `#/newDesigner`）：
 
-1. **新版设计器 4 个关键事实**：
+1. **新版设计器 6 个关键事实**：
    - 左侧 `扩展` 中的 **`脚本环节`** 本身即承载新版设计器的 **`流程变量设置`**（顶部 `高级` 无独立入口；选中 `脚本环节` 点击右侧 **`编辑`** 即可维护变量与关联 `AbstractTrigger` 脚本，详参同级技能 `yonsuite-workflow-script`）。
    - **`按业务数据选人` 字段暴露边界**：主表自定义项特征属性组（如 `applyOrderDefineCharacter`）及其中的 **`基础档案(多选)`（`base.user.BipUser`）** 可直接被选作参与人；而子表物料通常**不可展开**到 `manageClass`（仅 `分支设置` 条件支持展开 `productn.manageClass`）。
    - **`直接选人 → 角色` 局限**：页签内仅支持**组织级**限定；部门级过滤需在环节面板开启 `开启已选参与人限定 → 按组织/部门限定`。
    - **多条选人规则是叠加并集，不是兜底**：在 `选择参与人` 中同时添加「按部门字段选负责人 + 某兜底角色」会让两批人同时收到待办；空值防卡死应使用 `操作 → 常用 → 找不到人跳过`，人员兜底应在脚本计算阶段完成。
+   - **`按公式选人` 支持直接取组织负责人**：如 `puorgDocId.principal.id`（取单据采购组织的组织负责人），适合总/子公司按组织动态找总经理，使用前需核实各组织 `principal` 维护完整性。
+   - **兜底分支防「分支条件为空」校验报错**：无条件兜底分支必须配置在 **`以上都不满足执行 → 流程跳转到`**，不要留在「满足条件时」下建空条件组。
 2. **推荐方案选型（3 选 1）**：
    - **方案 A（推荐长期维护）**：**对照表业务对象 + 单据表头只读特征字段 + 后端 `#AROUND_PROCESS` 扩展插件 + 审批流 `按业务数据选人`**。单据直观可见结果、可覆盖页面/下推/导入/移动端、运维改表不改流程不改代码。
    - **方案 B（纯流程动态算人）**：`脚本环节`（`AbstractTrigger` 读 `param.variablesMap` / `businessKey` 查 `YonQL` 返回 `user_id` / 数组 / `dataType: "staff"` 给流程变量，下游 `直接选人 → 流程变量`，详参 `yonsuite-workflow-script`）。适合禁止新增表头字段的场景。

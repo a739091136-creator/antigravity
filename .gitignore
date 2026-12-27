@@ -7,3 +7,9 @@ desktop.ini
 *.tmp
 *.bak
 *.log
+
+# Local CDP capture runtime state & Python cache
+chrome_profile/
+captures/
+__pycache__/
+*.pyc
