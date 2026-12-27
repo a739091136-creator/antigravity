@@ -87,7 +87,7 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 
 ---
 
-## 4. 19 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
+## 4. 20 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
 
 1. **Clash Proxy Hijack**: Local HTTP calls to `127.0.0.1:17890` fail unless `httpx.Client(trust_env=False)` is set.
 2. **Daemon Launch Required**: Launching `CharaStudio.exe` in a normal shell kills it on command exit; always use `IsDaemon: true` with `Start-Process ... -Wait`.
@@ -108,3 +108,4 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 17. **KKS Character Cards in KK1**: `【KoiKatuCharaSun】` cards with `Parameter 0.0.6` fail `ChaFile.LoadFile` in KK1 (spawning a bald placeholder). Rewriting the marker to `【KoiKatuChara】` and `Parameter` version in `BlockHeader` to `0.0.5` (same 5-byte length) makes them load natively in KK1 (`CharaCommandHandler.EnsureKkCompatibleCardFile` handles this automatically).
 18. **Hair Accessories Swapped to `KKUTShair` Turn Olive-Green**: Upgrading `cat == "accessories"` hair pieces to `KKUTShair` with hardcoded shade overrides shifts brown/black hair dye into dirty olive-green. Always route `isHairAcc` to dye-preserving `xukmi/HairPlus` without overwriting `_Color/_Color2/_Color3`/`ShadowColor` (and use `clean_faithful` + `clean_transparent` as default baseline).
 19. **Non-`Body` `fk_bones` Resetting FinalIK Limbs**: Previously `ApplyFkBoneAdjustments` disabled IK and enabled `BoneGroup.Body` FK even when adjusting only `head`/`neck`/`fingers`. Fixed in `PoseExpressionHandler.cs` so hybrid-safe non-`Body` groups update directly without touching FinalIK limbs (still good practice to frame camera & set initial gaze before pinning).
+20. **Lighting Traps on Native `Shader Forge/main_hair` & High `ambient_shadow_g`**: (a) Stacking yellow point/directional lights + `HS2_Bright` LUT (`100041516`) over neutral-grey native hair (`Shader Forge/main_hair` `[0.9,0.9,0.9]`) shifts hair olive-green; use neutral LUT (`100027625`) + rosy-white fill (`#FFF0EA`) or gentle LUT blend. (b) Never leave dark scene LUTs (`MOD_D`) or dark maroon `ambient_shadow` (`[0.20,0.14,0.14]`) with steep side/back `chara_light` (`[26,-36]`), which shadows faces darkly — use camera-front `chara_light` (`[10,-12]`). (c) Keep `ambient_shadow_g` moderate (avoid `> 0.68`) so dark wood, eyelashes, and hair blacks stay crisp instead of turning milky grey.
