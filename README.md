@@ -8,6 +8,7 @@ Personal global skills repository for Google Antigravity (`~/.gemini/config/skil
 
 | Skill | Purpose |
 | :--- | :--- |
+| `kk-studio-agent` | Koikatu / KKS CharaStudio conversational AI creation, 13,653-asset FTS5 search, KKUTS/Hoyo NPR 5-layer visual engine & hot-reload C#/MCP development |
 | `skill-git-sync` | Git sync helper for `~/.gemini/config/skills` with secret scanning, safe rebase & `skill-autosync` guide |
 | `yonbuilder-app-builder` | YonBuilder custom app modeling, Excel import/export, semantic models & scripts |
 | `yonbuilder-backend-script` | YonBuilder backend `api脚本` (`AbstractAPIHandler`), cross-domain `YonQL` & `cb.rest.invokeFunction` |

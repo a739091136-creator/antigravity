@@ -1,0 +1,87 @@
+# KK / KKS Studio Agent — RPC Reference, Verified NPR Recipes & Pitfalls
+
+## 1. All 23 FastMCP Tools & 20 Live Studio HTTP RPCs
+
+HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", "params": {...}}` (`httpx.Client(trust_env=False)`).
+
+### Core, Scene, Catalog & Wardrobe
+| MCP Tool / RPC | Purpose & Key Parameters |
+| :--- | :--- |
+| `ping` | Health check (`bridge_alive`, `studio_ready`, `assembly_name`, `fps`, `object_count`, `character_count`) |
+| `get_scene_state` | Full tree (`id`, `name`, `type`, `visible`, `pos`, `rot`), `camera`, and characters (`17` world bones, `face_forward`, `body_forward`, `expression`) |
+| `list_assets` / `search_assets` / `get_asset_db_stats` | Local Python-only tools querying `E:\KK_Agent\data\assets.sqlite` (`13,653` assets, sub-3ms Chinese FTS5; filter `asset_type`, `kk_compatible`, `min_charas`, `max_charas`) |
+| `load_or_replace_chara` | Load KK female card (`card_path`, `chara_id`, `replace`, timeout >= `120s`) |
+| `load_scene_and_swap_chara` | Load Studio scene (`scene_path`) & swap character(s) (`card_path`, `preserve_pose_and_state`, `keep_scene_outfit`, `auto_show_swapped=True`, timeout >= `180s`) |
+| `save_scene` / `reset_scene` | Save current Studio scene PNG or reset workspace |
+| `search_studio_catalog` | Search live Studio `30,612` items, `254` maps, and lights (bilingual JP/ZH) |
+| `change_map` | Switch active Studio map by `map_no` |
+| `spawn_or_update_item` | Spawn catalog item or update existing `item_id` (`visible`, `pos`, `rot`, `scale`, `color`) |
+| `attach_item_to_chara` | Attach item to character bone (`left_hand`, `right_hand`, `head`, `waist`, `back`) |
+| `get_chara_wardrobe` / `set_chara_outfit` | Inspect or modify outfit (`all_state`: `"wear"`/`"half"`/`"off"` or `0`/`1`/`3`, per-part states, coordinate slot/card, shoes, accessories) |
+| `apply_pose_and_expression` | Apply `.dat` `pose_path`, root `pos`/`rot`/`rot_y`, `fk_bones` (`[{"bone": "head", "rot": [rx,ry,rz], "relative": true}]`), `eyes_ptn`, `eyes_open`, `blink`, `mouth_ptn`, `mouth_open`, `blush`, `eyes_look_ptn`, `neck_look_ptn`, `left_hand_ptn`, `right_hand_ptn` |
+| `frame_smart_camera` | Semantic framing (`shot_type`, `azimuth_deg`, `pitch_deg`, `distance`, `target_offset`) OR direct 3D (`cam_pos`, `look_at_pos`, `fov`, `near_clip`) |
+| `capture_preview` | GPU `Screencap` render (`width=2560`, `height=1440`, `supersample=2`, `hide_gizmos=True`, `auto_ultra_quality=True`, `auto_focus_dof=True`, `save_path`); auto-scales DoF `maxBlurSize` during 5K SSAA |
+
+### Phase 2.5 5-Layer Visual Engine & NPR Shaders
+| MCP Tool / RPC | Purpose & Key Parameters |
+| :--- | :--- |
+| `list_visual_catalogs` | Live enumeration of `133` LUTs, `45` Ramps, and `130` loaded `MaterialEditor` shaders (`query` filter supported) |
+| `inspect_materials` | Dump character/item renderers, categories (`face`, `body`, `hair`, `eyes`, `clothes`, `accessories`), shaders, float/color properties, shadow flags |
+| `configure_materials` | Apply `style_preset` (`hoyo_porcelain`, `kkuts_illustration`, `vanilla_plus_glossy`) + granular `edits` (`category`, `material_filter`, `shader`, `colors`, `floats`, `use_tessellation=False`) |
+| `get_lighting_and_effects` | Read current `SceneInfo` lighting, PostFX, and spawned lights |
+| `configure_lighting_and_effects` | Apply `preset` (`hoyo_amber_interior`, `kkuts_gacha_illustration`, `portrait_soft`, `golden_hour_sunset`, `cyberpunk_neon`, `moonlight_cool`, `dramatic_rim`, `clean_anime`), `chara_light`, `spawn_light`/`spawn_lights` (with `look_at="chara_head"`), `post_effects` (`ace_no`/`lut_name`, `lut2_name`, `ramp_g`/`ramp_name`, Bloom/DoF/AOE/Vignette/Fog/SunShafts/Outline), `deep_post_effects` (`camera_hdr`, `tonemapper`, `exposure`, `dithering`, `bloom_hdr`, `bloom_blur_iterations`, `blur_type="dx11"`, `max_blur_size`, `dx11_bokeh_intensity`, `ao_sample_count="very_high"`, `ao_intensity`, `vignette_intensity`, `chromatic_aberration`), `shadow_settings` (`shadow_custom_resolution`, `shadow_strength`, `shadow_bias`, `shadow_normal_bias`, `shadow_cascade_splits`), `near_clip` |
+
+---
+
+## 2. Verified Visual Recipes (Reference Script: `E:\KK_Agent\scripts\render_hoyo_npr_showcase.py`)
+
+### Recipe A: Luminous Porcelain Indoor (`hoyo_porcelain` — Star Rail / Goethe Hotel Look)
+- **Materials**: `style_preset="hoyo_porcelain"`, `use_tessellation=False`:
+  - `face`: `BaseColor="#FFF8F4"`, `1st_ShadeColor="#F3B9B3"`, `2nd_ShadeColor="#E69E9E"`, `1st_ShadeColor_Step=0.36`, `1st_ShadeColor_Feather=0.24`, `HighColor_Power=0.05`, `RimLight_Power=0.22`, `receiveShadows=false`.
+  - `body`: `BaseColor="#FFF9F5"`, `1st_ShadeColor="#F4BCB6"`, `2nd_ShadeColor="#E69C9C"`, `Is_SpecularToHighColor=1.0`, `HighColor_Power=0.56`, `RimLight_Power=0.36`, `Ap_RimLight_Power=0.20`.
+  - `hair`: automatically upgraded in 1-hop to `xukmi/HairPlus` + `xukmi/HairFrontPlus` (preserves `_Color/_Color2/_Color3` hair dye; tune `ShadowColor`, `SpecularColor="#FFE0D2"`, `rimV=0.34`).
+- **PostFX & Deep PostFX**:
+  - `ace_no=100041516` (`HS2_Bright`, `ace_blend=0.24`), `ramp_g=100013086` (`Very Slight Anime`), `aoe_color="#F0C0BC"`, `aoe_radius=0.10`, `bloom_intensity=0.68`, `bloom_blur=3.8`, `bloom_threshold=0.62`, `line_width_g=0.10`, `face_normal=True`, `face_shadow=False`.
+  - `deep_post_effects`: `camera_hdr=True`, `tonemapper="disabled"` (avoids compressing bright butter-cream walls into tan), `dithering=True`, `bloom_hdr="on"`, `bloom_blur_iterations=4`, `blur_type="dx11"`, `max_blur_size=2.2`, `ao_sample_count="very_high"`, `ao_intensity=0.40`, `ao_downsample=False`.
+  - `shadow_settings`: `shadow_custom_resolution=4096`, `shadow_strength=0.52`, `shadow_cascade_splits=[0.05, 0.15, 0.45]`.
+
+### Recipe B: Official Gacha Cel-Illustration (`kkuts_illustration` — Torii / Outdoor / Dramatic Stage)
+- **Materials**: `style_preset="kkuts_illustration"`, `use_tessellation=False` (sharper cel feather `0.14–0.16`, cool-rose 2nd shade `#DE96AC`).
+- **Lighting & Deep PostFX**:
+  - `preset="kkuts_gacha_illustration"`, `auto_spawn_rim=True`, golden directional backlight (`#FFD8A8`, `intensity=0.85`).
+  - `ace_no=100041516` (`HS2_Bright`, `ace_blend=0.35`), `ramp_g=100013086`, `bloom_intensity=0.44`, `depth_aperture=0.58`, `depth_focal_size=0.38`.
+  - `deep_post_effects`: `camera_hdr=True`, `tonemapper="filmic_aces"`, `exposure=1.25`, `linear_white_point=1.12`, `blur_type="dx11"`, `max_blur_size=5.5`, `near_blur=True`, `dx11_bokeh_intensity=0.72`, `ao_sample_count="very_high"`, `ao_intensity=0.55`, `vignette_intensity=0.14`, `chromatic_aberration=0.65`.
+  - `shadow_settings`: `shadow_custom_resolution=8192`, `shadow_strength=0.65`, `shadow_bias=0.004`, `shadow_normal_bias=0.35`, `shadow_cascade_splits=[0.05, 0.15, 0.45]`.
+
+### Key Verified LUT & Ramp IDs (from `list_visual_catalogs`)
+- **LUTs (`133` total)**: `100027625` (`なし`), `100041516` (`HS2_Bright`), `100041520` (`HS2_Default`), `100041538` (`HS2_Warm`), `100086273` (`MOD_D`).
+- **Ramps (`45` total)**: `100013086` (`Very Slight Anime`), `100027663` (`Layered Slight Sharp 1`), `100054496` (`なめらか＋リムライト`), `100086276` (`アニメ影`).
+
+---
+
+## 3. Verified High-Frequency Assets
+
+- **Sparkle (星穹铁道·花火) Cards**:
+  - Primary 68.24 MB KK native (exact geta sandals, ribbons, `xukmi/EyePlus`): `E:\Koikatu\UserData\chara\female\ff737ede-fc7c-44ce-ab8b-3cfe93873c94.png`
+  - Zhiyuan 11.43 MB: `E:\Koikatu\UserData\chara\female\Koikatu_F_20240106001735957_花火_鸢.png`
+  - Patreon 116.6 MB: `G:\Koatsueaunxcy\Koikatsu.v.1.1.4\UserData\chara\female\花火(patreon).png`
+- **Verified Benchmark Scenes**:
+  - Belobog Goethe Hotel Room: `G:\Koatsueaunxcy\Koikatsu.v.1.1.4\UserData\Studio\scene\2023_0821_0328_22_390.png`
+  - Infinite Red Thousand-Torii Tunnel: `G:\Koatsueaunxcy\Koikatsu.v.1.1.4\UserData\Studio\scene\stage\KKSCENE_013480.png` (corridor centerline `x ≈ -1.25`, open span `x ∈ [-3.15, +0.65]`; hide stray `颜色阴影` / `扇子` when moving character).
+
+---
+
+## 4. 12 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
+
+1. **Clash Proxy Hijack**: Local HTTP calls to `127.0.0.1:17890` fail unless `httpx.Client(trust_env=False)` is set.
+2. **Daemon Launch Required**: Launching `CharaStudio.exe` in a normal shell kills it on command exit; always use `IsDaemon: true` with `Start-Process ... -Wait`.
+3. **Negative Z Camera Distance**: `Studio.CameraControl` clamps `CameraData.distance` to `[-limitDir, 0]`; always use `new Vector3(0f, 0f, -dist)`.
+4. **DynamicBone Settle**: After pose/character changes, `ResetDynamicBoneAll()` + `>= 15` rendered frames prevent ribbon/twintail/skirt spikes.
+5. **Eye Pattern Trap**: `eyes_ptn = 0` is open gaze; `eyes_ptn = 1` is closed smiling eyes.
+6. **Outfit Off State**: `OCIChar.SetClothesStateAll` uses `0=wear, 1=half, 3=off` (`2` is invalid).
+7. **Hidden Stage Placeholders**: Pure stage scenes often hide their placeholder character (`treeNodeObject.visible = false`); always pass `auto_show_swapped=True`.
+8. **Never Tessellate Hair (`KKUTShair_Tess`)**: DX11 tessellation creates white sparkle dots on hair UV seams; keep hair non-tessellated.
+9. **Hair Dye Preservation**: Koikatu hair colors come from `_Color/_Color2/_Color3` (not baked RGB diffuse). Always pair `KKUTS` skin/clothes with 1-hop `xukmi/HairPlus` & `xukmi/HairFrontPlus` (and `SwapMaterialShaderSafe` snapshots/restores `_Color/_Color2/_Color3/_Color4`).
+10. **FK Bone Real Transform**: In `OCIChar.BoneInfo`, `bi.gameObject` is the `"Sphere"` guide gizmo; the real skeleton bone name & `localEulerAngles` live on `bi.guideObject.transformTarget`.
+11. **Studio DoF Reflection**: `mainCam.GetComponent("DepthOfField")` returns `null` in KK Studio; fetch the live component via `Studio.SystemButtonCtrl.depthOfField` (`QualityUpgradeHelper.GetStudioDepthOfFieldComponent()`).
+12. **Global Rim & Shadow Configs**: Keep `aa2g.kant.rim.remover.cfg` (`Disable Rim Light = false`), `keelhauled.graphicssettings.cfg` (`Optimize in background = false`), and `ShadowSettings.cfg` (`4096`, cascades `0.05/0.15/0.45`).
