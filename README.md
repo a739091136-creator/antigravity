@@ -8,6 +8,7 @@ Personal global skills repository for Google Antigravity (`~/.gemini/config/skil
 
 | Skill | Purpose |
 | :--- | :--- |
+| `skill-git-sync` | Git sync helper for `~/.gemini/config/skills` with secret scanning, safe rebase & `skill-autosync` guide |
 | `yonbuilder-app-builder` | YonBuilder custom app modeling, Excel import/export, semantic models & scripts |
 | `yonbuilder-backend-script` | YonBuilder backend `api脚本` (`AbstractAPIHandler`), cross-domain `YonQL` & `cb.rest.invokeFunction` |
 | `yonbuilder-frontend-script` | YonBuilder MDF document frontend scripts (`viewModel`), diagnostics & preview verification |
@@ -26,3 +27,4 @@ Personal global skills repository for Google Antigravity (`~/.gemini/config/skil
   - macOS / Linux: `git clone <PRIVATE_REPO_URL> ~/.gemini/config/skills`
 - **Pull latest updates**: `git -C ~/.gemini/config/skills pull --rebase`
 - **Push local changes**: `git -C ~/.gemini/config/skills add -A && git -C ~/.gemini/config/skills commit -m "update skills" && git -C ~/.gemini/config/skills push`
+- **Automated sync & secret check (Windows)**: Use `skill-git-sync/scripts/sync-skills.ps1` (`-Mode sync|pull|status|check-secrets`). Locally, this pairs with the `~/.gemini/config/plugins/skill-autosync/` plugin (always-on distillation rule + `SessionStart` pull / `Stop` push hooks).
