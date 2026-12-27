@@ -15,6 +15,7 @@ description: >-
 
 > **详细参考（按需读取）**：
 > - MDF 常用事件、运行态诊断探针脚本、特征字段/多选参照取值模板与高频避坑清单：[mdf-frontend-patterns.md](./references/mdf-frontend-patterns.md)
+> - 后端 `api脚本`（`AbstractAPIHandler`）、跨领域 `YonQL` 与 `cb.rest.invokeFunction` 联调：参见同级技能 `yonbuilder-backend-script`
 > - 整体业务对象建模、Excel 导入导出及后端 API / 语义模型取数：参见同级技能 `yonbuilder-app-builder`
 
 ---
