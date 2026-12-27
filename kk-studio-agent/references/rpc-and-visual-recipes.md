@@ -1,6 +1,6 @@
 # KK / KKS Studio Agent — RPC Reference, Verified NPR Recipes & Pitfalls
 
-## 1. All 35 FastMCP Tools & 30 Live Studio HTTP RPCs
+## 1. All 36 FastMCP Tools & 30 Live Studio HTTP RPCs
 
 HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", "params": {...}}` (`httpx.Client(trust_env=False)`).
 
@@ -44,6 +44,7 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 | `save_pose_card` | Directly export native binary Studio `.dat` pose card (`UserData/Studio/pose/<pose_name>.dat`) via public `PauseCtrl.FileInfo` (immune to `KK_PoseFolders` CWD patch) |
 | `save_couple_pose_pack` / `apply_couple_pose_pack` | Python-only tools saving/reapplying height-independent JSON couple pose packs (`E:\KK_Agent\data\couple_poses\*.json`) that auto-realign across arbitrary new character heights |
 | `capture_quad_workbench` | Render 2×2 Main + wall-sliced Ortho Front/Side/Top PNG (`focus`: `full_body`, `upper_body`, `hands`, `couple_contact`, `feet`, `focus_pos`) with 2cm/5cm/10cm world ruler grids, joint crosshairs & distance telemetry |
+| `audit_render_quality` | Local Python Dual-Layer QA tool (`image_path`, `ref_card_path`, `chara_id`, `pose_intent`, `fetch_live_state=True`): pixel/anatomy checks + `1920×1080` QA Inspection Board PNG (original card + full render + zoomed face/neck/hand crops) for strict visual critic review |
 | `retarget_3d_pose` | Standard Phase 3.5 receiver supporting Mode 1 (`joints_3d` + `coord_system`: `unity`/`smpl`/`opencv`/`blender`) and Mode 2 (`bone_rotations` for KK `cf_j_*`, 30 finger aliases, or Japanese MMD bone names in `local_euler`/`local_quat`/`world_quat`/`mmd_local_quat`) |
 
 ---
@@ -86,7 +87,7 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 
 ---
 
-## 4. 17 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
+## 4. 19 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
 
 1. **Clash Proxy Hijack**: Local HTTP calls to `127.0.0.1:17890` fail unless `httpx.Client(trust_env=False)` is set.
 2. **Daemon Launch Required**: Launching `CharaStudio.exe` in a normal shell kills it on command exit; always use `IsDaemon: true` with `Start-Process ... -Wait`.
@@ -105,3 +106,5 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 15. **`OCIChar.IKInfo` Local Space & Lip Anchor**: `guideObject.changeAmount.pos` is local to `guideObject.parent` (when `nonconnect=true`) or `targetObject.parent`; always convert world positions via `InverseTransformPoint`. Use `ChaReference.RefObjKey.a_n_mouth` for facial lips (`CORRECT_MOUTH_TARGET` sits near the chest).
 16. **Deterministic `.dat` Export**: `KK_PoseFolders` transpiles `PauseCtrl.Save` to a CWD-relative directory; serialize directly with public `new Studio.PauseCtrl.FileInfo(oci).Save(bw)` + `【pose】` v101 header.
 17. **KKS Character Cards in KK1**: `【KoiKatuCharaSun】` cards with `Parameter 0.0.6` fail `ChaFile.LoadFile` in KK1 (spawning a bald placeholder). Rewriting the marker to `【KoiKatuChara】` and `Parameter` version in `BlockHeader` to `0.0.5` (same 5-byte length) makes them load natively in KK1 (`CharaCommandHandler.EnsureKkCompatibleCardFile` handles this automatically).
+18. **Hair Accessories Swapped to `KKUTShair` Turn Olive-Green**: Upgrading `cat == "accessories"` hair pieces to `KKUTShair` with hardcoded shade overrides shifts brown/black hair dye into dirty olive-green. Always route `isHairAcc` to dye-preserving `xukmi/HairPlus` without overwriting `_Color/_Color2/_Color3`/`ShadowColor` (and use `clean_faithful` + `clean_transparent` as default baseline).
+19. **Non-`Body` `fk_bones` Resetting FinalIK Limbs**: Previously `ApplyFkBoneAdjustments` disabled IK and enabled `BoneGroup.Body` FK even when adjusting only `head`/`neck`/`fingers`. Fixed in `PoseExpressionHandler.cs` so hybrid-safe non-`Body` groups update directly without touching FinalIK limbs (still good practice to frame camera & set initial gaze before pinning).

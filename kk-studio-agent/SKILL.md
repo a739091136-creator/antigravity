@@ -14,7 +14,7 @@ Execute Koikatu (`KK`, primary) and Koikatsu Sunshine (`KKS`, compatible) conver
 - **Live Game Install**: `E:\Koikatu` (`CharaStudio.exe`, `123.1 GB` / `10,289` zipmods loaded via `ForStudioScenesLoading`).
 - **Secondary Asset Library**: `G:\Koatsueaunxcy\Koikatsu.v.1.1.4\UserData\Studio\scene` & `chara\female` (indexed alongside `E:\Koikatu` in `E:\KK_Agent\data\assets.sqlite`).
 - **Python Environment**: `E:\KK_Agent\.venv\Scripts\python.exe` (Python 3.12, `mcp`, `httpx`, `pillow`, `pytest`).
-- **Live Studio Bridge**: `http://127.0.0.1:17890` (`/ping` and `/rpc`) and global FastMCP server `kk-studio-agent` (35 tools / 30 Studio RPCs in `~/.gemini/config/mcp_config.json`).
+- **Live Studio Bridge**: `http://127.0.0.1:17890` (`/ping` and `/rpc`) and global FastMCP server `kk-studio-agent` (36 tools / 30 Studio RPCs in `~/.gemini/config/mcp_config.json`).
   - **CRITICAL (Clash Proxy)**: Always pass `trust_env=False` to `httpx.Client` when calling `http://127.0.0.1:17890`.
 - **HARD ISOLATION RED LINE**: **NEVER read, write, edit, or touch `f:\GTA6`**.
 
@@ -33,34 +33,34 @@ Execute Koikatu (`KK`, primary) and Koikatsu Sunshine (`KKS`, compatible) conver
    E:\KK_Agent\.venv\Scripts\python.exe E:\KK_Agent\scripts\wait_studio_ready.py 180
    ```
 
-## 3. Direct Creation Runbook (Phase 2.5 Visual Ceiling)
+## 3. Direct Creation Runbook (Minimalist Clean Baseline + Dual-Layer Strict QA)
 
-Default every render request to the **Phase 2.5 5-Layer NPR & 5K→2K Lanczos SSAA** pipeline (RTX 5090 captures `5120×2880 → 2560×1440` in `~0.38s`):
+Default every render request to the **Phase 3.2 Minimalist Clean Baseline** (`clean_faithful` + `clean_transparent`, matte porcelain skin, faithful original hair dye, zero heavy PostFX bloat; escalate to heavy `hoyo_porcelain` / `kkuts_gacha_illustration` / DX11 bokeh only when the user explicitly requests dramatic/cinematic styling).
 
-1. **Semantic Asset Search (`13,693` Indexed Assets, 100% Chinese Visual Tags)**:
+1. **Semantic Asset Search & Curated Pool (`13,693` Assets + Top-20 `curated_scenes.json`)**:
+   - Check `E:\KK_Agent\data\curated_scenes.json` first for pre-vetted high-detail scenes (`A1–A5` Vintage Euro, `B1–B5` Japanese Courtyard, `C1–C5` Modern Daily, `D1–D5` Intimate/H Suites).
    - Use MCP `search_assets` (or `E:\KK_Agent\mcp_server\asset_db.py`) to search `146` female cards, `40` KK1-converted male cards (`chara_male`), `651` `.dat` poses, and `12,856` Studio scenes (`kk_compatible=True` filters to `12,772` KK1-native scenes).
    - For built-in daily & paired H animations (`39,868` entries), call `search_studio_animations` + `load_studio_animation(freeze=True, convert_to_fkik=True)`.
    - For live Studio items/maps, call `search_studio_catalog` (`30,612` items + `254` maps, bilingual JP/ZH).
    - **NEVER full-read 100MB+ PNG cards** (`黄泉.png` 187MB, scenes up to 217MB); use `E:\KK_Agent\mcp_server\png_stream_reader.py` first-`IEND` streaming if reading thumbnails.
-2. **Scene Load, Character Swap, Male Controls, Spatial IK & Couple/H Alignment (Phase 3)**:
+2. **Scene Load, Character Swap, Male Controls, Biomechanical IK & Couple/H Alignment (Phase 3 / 3.2)**:
    - Load scene + swap character: `load_scene_and_swap_chara(scene_path=..., card_path=..., auto_show_swapped=True)` (`timeout >= 180s`), or standalone `load_or_replace_chara` (`card_path="default_male"` auto-picks a male card when `sex="male"`).
    - Male appearance controls: `configure_male_chara(appearance_mode="normal"|"silhouette"|"hidden_body", simple_color=..., visible_son=..., son_length=..., siru_preset=...)`.
-   - Wear/adjust outfit: `set_chara_outfit(chara_id=cid, all_state="wear")` (`0=wear, 1=half, 3=off`).
-   - Spatial surface contact & simultaneous `KK_FKIK + AdvIK`: `configure_kinematics_and_ik(mode="fkik", ground_feet=True)` + `apply_spatial_constraint(effector="right_hand", target_body_part="cheek_r"|"waist_l"|..., target_prop_id=..., sample_mesh_surface=True, pin=True)` (sub-millimeter `0.04–0.05 cm` residual).
+   - Wear/adjust outfit: `set_chara_outfit(chara_id=cid, coordinate_slot=0, all_state="wear")` (`0=wear, 1=half, 3=off`; always reset `coordinate_slot=0` when `preserve_pose_and_state=True` might inherit scene slot 5!).
+   - Spatial surface contact & simultaneous `KK_FKIK + AdvIK`: `configure_kinematics_and_ik(mode="fkik", ground_feet=True)` + `apply_spatial_constraint(effector="right_hand", target_body_part="cheek_r"|"waist_l"|..., target_prop_id=..., contact_style="rail_palm"|"table_palm"|"chin_prop"|"cheek_caress"|"waist_hug"|"relaxed_hold", elbow_prop_id=..., sample_mesh_surface=True, pin=True)` (anatomical `55°` wrist clamp + `anatomy_audit`).
    - Cross-height couple/H alignment & reusable packs: `align_couple_contact(primary_contact="groin_to_kokan"|"embrace_front"|"mouth_to_mouth"|..., limb_contacts=[...], mutual_gaze=True, pin=True)` + `save_couple_pose_pack` / `apply_couple_pose_pack` + `save_pose_card` (native `.dat` export) + `retarget_3d_pose` (Phase 3.5 dual-mode 3D receiver).
    - Self-check clipping before 2K capture: `capture_quad_workbench(focus="upper_body"|"couple_contact"|"full_body")` renders a 2×2 Main + wall-sliced Ortho Front/Side/Top PNG with 5cm/10cm ruler grids & joint markers.
-3. **5-Layer NPR Material & Lighting Upgrade**:
-   - **Materials**: Call `configure_materials(chara_id=cid, style_preset=..., use_tessellation=False)`:
-     - `hoyo_porcelain`: luminous Star Rail / Genshin indoor porcelain (`KKUTS` 2-step cel skin/clothes + `xukmi/HairPlus` & `HairFrontPlus` dye-preserving hair + `xukmi/EyePlus` + face/eye `receiveShadows=false`).
-     - `kkuts_illustration`: crisp gacha splash-art cel contrast (same safe `xukmi/HairPlus` pairing; never use `KKUTShair_Tess`).
-     - `vanilla_plus_glossy`: glossy `xukmi/SkinPlus` + `HairPlus` alternative.
-   - **Lighting & Deep PostFX**: Call `configure_lighting_and_effects` (or inspect live `133` LUTs / `45` Ramps / `130` shaders via `list_visual_catalogs`):
-     - **High-key warm interiors** (Goethe Hotel / rooms): `tonemapper="disabled"`, `ace_no=100041516` (`HS2_Bright`, blend `0.24`), `ramp_g=100013086` (`Very Slight Anime`), coral-rose AO `#F0C0BC` (`VeryHigh`), 4-pass HDR Bloom, `4096` shadows.
-     - **Dramatic outdoor / stage key-visuals** (Torii / sunset / neon): `preset="kkuts_gacha_illustration"`, `tonemapper="filmic_aces"`, `exposure=1.25`, `8192` shadows, `DX11` high-res bokeh (`max_blur_size=5.5`, auto-scaled on 5K capture), golden sun rim backlight.
-4. **Camera Framing, 2K SSAA Capture & Mandatory Visual QA**:
+3. **Minimalist Clean Materials & Lighting (Default) — Heavy PostFX Opt-In Only**:
+   - **Materials**: Call `configure_materials(chara_id=cid, style_preset="clean_faithful", use_tessellation=False)`:
+     - `clean_faithful` (DEFAULT): matte porcelain `KKUTS` skin (zero plastic glare, clear nose/neck/collarbone relief), vanilla-only hair/hair-accessory upgrade to dye-preserving `xukmi/HairPlus`/`HairFrontPlus` (NEVER `KKUTShair` or overwriting original hair dye).
+     - Optional heavier presets (on explicit request): `hoyo_porcelain`, `kkuts_illustration`, `vanilla_plus_glossy`.
+   - **Lighting**: Call `configure_lighting_and_effects(preset="clean_transparent", chara_id=cid)` (DEFAULT — clears stale deep PostFX overrides, 3/4 angled key light for facial/neck relief, subtle Bloom `0.14`, clean `4096` shadows, zero vignette/CA). Escalate to `hoyo_amber_interior` / `kkuts_gacha_illustration` only on explicit request.
+4. **Camera Framing, 2K SSAA Capture & Dual-Layer Strict Visual QA (MANDATORY)**:
    - Frame with `frame_smart_camera` (either semantic `shot_type`/`azimuth_deg`/`distance` or exact 3D `cam_pos` + `look_at_pos` + `fov` + `near_clip=0.03..0.04`).
-   - Capture: `capture_preview(width=2560, height=1440, supersample=2, hide_gizmos=True, auto_ultra_quality=True, auto_focus_dof=True, save_path=r"E:\KK_Agent\captures\<name>.png")`.
-   - **Mandatory Visual QA**: Always inspect every output PNG via `read_file` before delivering to the user. Check: (a) unobstructed sightline (no foreground pillar/prop blocking face or body), (b) clean porcelain face with zero polygon shadow acne, (c) accurate hair dye with zero green tint or bang sparkle dots, (d) crisp eye focus and natural pose/hand placement.
+   - Capture: `capture_preview(width=2560, height=1440, supersample=2, hide_gizmos=True, auto_ultra_quality=True, auto_focus_dof=False, save_path=r"E:\KK_Agent\captures\<name>.png")`.
+   - **Mandatory Dual-Layer QA**:
+     1. Run `audit_render_quality(image_path=..., ref_card_path=..., chara_id=cid, pose_intent=..., fetch_live_state=True)` to run deterministic pixel/anatomy checks and generate a `1920×1080` QA Inspection Board PNG (ref card + full render + zoomed face/neck/left-hand/right-hand crops).
+     2. For deliverable showcase renders, send the QA Inspection Board to a **fresh independent `research` subagent (`Strict Visual Critic`)** with zero optimistic bias. Rework up to 2–3 rounds if rejected. **Scene auto-upgrade is allowed** when a scene looks cheap; **NEVER silently downgrade/replace a user-named character** — ask the user first.
 
 See [references/rpc-and-visual-recipes.md](./references/rpc-and-visual-recipes.md) for all 23 MCP tool signatures, verified LUT/Ramp IDs, exact showcase recipes (`render_hoyo_npr_showcase.py`), and 12 Koikatu engine pitfalls.
 
