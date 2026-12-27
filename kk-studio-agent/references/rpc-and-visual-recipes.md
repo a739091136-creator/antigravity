@@ -1,6 +1,6 @@
 # KK / KKS Studio Agent — RPC Reference, Verified NPR Recipes & Pitfalls
 
-## 1. All 23 FastMCP Tools & 20 Live Studio HTTP RPCs
+## 1. All 35 FastMCP Tools & 30 Live Studio HTTP RPCs
 
 HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", "params": {...}}` (`httpx.Client(trust_env=False)`).
 
@@ -30,6 +30,21 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 | `configure_materials` | Apply `style_preset` (`hoyo_porcelain`, `kkuts_illustration`, `vanilla_plus_glossy`) + granular `edits` (`category`, `material_filter`, `shader`, `colors`, `floats`, `use_tessellation=False`) |
 | `get_lighting_and_effects` | Read current `SceneInfo` lighting, PostFX, and spawned lights |
 | `configure_lighting_and_effects` | Apply `preset` (`hoyo_amber_interior`, `kkuts_gacha_illustration`, `portrait_soft`, `golden_hour_sunset`, `cyberpunk_neon`, `moonlight_cool`, `dramatic_rim`, `clean_anime`), `chara_light`, `spawn_light`/`spawn_lights` (with `look_at="chara_head"`), `post_effects` (`ace_no`/`lut_name`, `lut2_name`, `ramp_g`/`ramp_name`, Bloom/DoF/AOE/Vignette/Fog/SunShafts/Outline), `deep_post_effects` (`camera_hdr`, `tonemapper`, `exposure`, `dithering`, `bloom_hdr`, `bloom_blur_iterations`, `blur_type="dx11"`, `max_blur_size`, `dx11_bokeh_intensity`, `ao_sample_count="very_high"`, `ao_intensity`, `vignette_intensity`, `chromatic_aberration`), `shadow_settings` (`shadow_custom_resolution`, `shadow_strength`, `shadow_bias`, `shadow_normal_bias`, `shadow_cascade_splits`), `near_clip` |
+
+### Phase 3 Spatial IK, Couple/H Alignment, Quad Workbench & 3D Retargeting
+| MCP Tool / RPC | Purpose & Key Parameters |
+| :--- | :--- |
+| `get_ik_state` | Read kinematic flags (`enable_fk`, `enable_ik`), AdvIK settings, all 13 FinalIK targets (world/local), anatomical anchors (`a_n_dan`, `a_n_kokan`, `a_n_mouth`, `waist_l/r`, etc.), foot sole clearance, active pins, and optional `include_all_fk_bones=True` |
+| `configure_kinematics_and_ik` | Switch `mode` (`"fkik"` / `"ik"` / `"fk"` / `"bake_to_fk"`), tune `adv_ik` (`shoulder_rotation`, `fk_hints`, `spine_stiffness`, `auto_resize_ik`), batch-move 13 `ik_targets`, `lean_torso`, `ground_feet`, `clear_pins` |
+| `apply_spatial_constraint` | Place `effector` (`right_hand`, `left_hand`, `left_foot`, `right_foot`, `pelvis`) onto `target_body_part`, `target_prop_id` + `prop_anchor`, or `world_pos` using real `BakeMesh`/`MeshFilter` outer surface & normal sampling + downward elbow pole + optional `pin=True` live follow lock |
+| `align_couple_contact` | Cross-height dual-character / H alignment (`groin_to_kokan`, `groin_to_ana`, `groin_to_mouth`, `mouth_to_mouth`, `embrace_front`, `embrace_back`, `lap_sit`, or custom dict) + `limb_contacts` + `mutual_gaze` + `pin` |
+| `configure_male_chara` | Male Studio appearance (`appearance_mode`: `normal` / `silhouette` / `hidden_body`, `simple_color`, `visible_son`, `son_length`, `siru_preset`: `clear`/`light`/`heavy`) |
+| `search_studio_animations` | Bilingual JP/ZH search over `39,868` built-in daily & H animations (`query`, `sex_filter`: `all`/`female`/`male`/`h_only`) with automatic `paired_counterpart` lookup |
+| `load_studio_animation` | Load single or paired animations (`group`, `category`, `no`, `partner_*`), freeze at `normalized_time`, and seamlessly convert to editable `KK_FKIK` (`convert_to_fkik=True`) |
+| `save_pose_card` | Directly export native binary Studio `.dat` pose card (`UserData/Studio/pose/<pose_name>.dat`) via public `PauseCtrl.FileInfo` (immune to `KK_PoseFolders` CWD patch) |
+| `save_couple_pose_pack` / `apply_couple_pose_pack` | Python-only tools saving/reapplying height-independent JSON couple pose packs (`E:\KK_Agent\data\couple_poses\*.json`) that auto-realign across arbitrary new character heights |
+| `capture_quad_workbench` | Render 2×2 Main + wall-sliced Ortho Front/Side/Top PNG (`focus`: `full_body`, `upper_body`, `hands`, `couple_contact`, `feet`, `focus_pos`) with 2cm/5cm/10cm world ruler grids, joint crosshairs & distance telemetry |
+| `retarget_3d_pose` | Standard Phase 3.5 receiver supporting Mode 1 (`joints_3d` + `coord_system`: `unity`/`smpl`/`opencv`/`blender`) and Mode 2 (`bone_rotations` for KK `cf_j_*`, 30 finger aliases, or Japanese MMD bone names in `local_euler`/`local_quat`/`world_quat`/`mmd_local_quat`) |
 
 ---
 
@@ -71,7 +86,7 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 
 ---
 
-## 4. 12 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
+## 4. 17 Verified Koikatu / Unity 5.6.2 Engine Pitfalls
 
 1. **Clash Proxy Hijack**: Local HTTP calls to `127.0.0.1:17890` fail unless `httpx.Client(trust_env=False)` is set.
 2. **Daemon Launch Required**: Launching `CharaStudio.exe` in a normal shell kills it on command exit; always use `IsDaemon: true` with `Start-Process ... -Wait`.
@@ -85,3 +100,8 @@ HTTP RPC endpoint: `POST http://127.0.0.1:17890/rpc` with `{"method": "<name>", 
 10. **FK Bone Real Transform**: In `OCIChar.BoneInfo`, `bi.gameObject` is the `"Sphere"` guide gizmo; the real skeleton bone name & `localEulerAngles` live on `bi.guideObject.transformTarget`.
 11. **Studio DoF Reflection**: `mainCam.GetComponent("DepthOfField")` returns `null` in KK Studio; fetch the live component via `Studio.SystemButtonCtrl.depthOfField` (`QualityUpgradeHelper.GetStudioDepthOfFieldComponent()`).
 12. **Global Rim & Shadow Configs**: Keep `aa2g.kant.rim.remover.cfg` (`Disable Rim Light = false`), `keelhauled.graphicssettings.cfg` (`Optimize in background = false`), and `ShadowSettings.cfg` (`4096`, cascades `0.05/0.15/0.45`).
+13. **`FK+IK` Mode Must Disable `BoneGroup.Body` in `FKCtrl`**: `FKCtrl.LateUpdate()` runs after `FullBodyBipedIK.LateUpdate()`; keeping `Body` FK enabled overwrites FinalIK arm/leg poses every frame. Only keep `Neck`, `RightHand`, `LeftHand`, `Hair`, `Breast`, `Skirt` active in FK while IK drives all 5 IK groups.
+14. **Read Solved FinalIK Bones After `WaitForEndOfFrame()`**: `yield return null` resumes right after `Animator` and *before* `FullBodyBipedIK.LateUpdate()`, returning stale pre-IK coordinates (~50cm off). Always `yield return new WaitForEndOfFrame()` before reading solved bone transforms or saving poses.
+15. **`OCIChar.IKInfo` Local Space & Lip Anchor**: `guideObject.changeAmount.pos` is local to `guideObject.parent` (when `nonconnect=true`) or `targetObject.parent`; always convert world positions via `InverseTransformPoint`. Use `ChaReference.RefObjKey.a_n_mouth` for facial lips (`CORRECT_MOUTH_TARGET` sits near the chest).
+16. **Deterministic `.dat` Export**: `KK_PoseFolders` transpiles `PauseCtrl.Save` to a CWD-relative directory; serialize directly with public `new Studio.PauseCtrl.FileInfo(oci).Save(bw)` + `【pose】` v101 header.
+17. **KKS Character Cards in KK1**: `【KoiKatuCharaSun】` cards with `Parameter 0.0.6` fail `ChaFile.LoadFile` in KK1 (spawning a bald placeholder). Rewriting the marker to `【KoiKatuChara】` and `Parameter` version in `BlockHeader` to `0.0.5` (same 5-byte length) makes them load natively in KK1 (`CharaCommandHandler.EnsureKkCompatibleCardFile` handles this automatically).

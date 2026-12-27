@@ -14,7 +14,7 @@ Execute Koikatu (`KK`, primary) and Koikatsu Sunshine (`KKS`, compatible) conver
 - **Live Game Install**: `E:\Koikatu` (`CharaStudio.exe`, `123.1 GB` / `10,289` zipmods loaded via `ForStudioScenesLoading`).
 - **Secondary Asset Library**: `G:\Koatsueaunxcy\Koikatsu.v.1.1.4\UserData\Studio\scene` & `chara\female` (indexed alongside `E:\Koikatu` in `E:\KK_Agent\data\assets.sqlite`).
 - **Python Environment**: `E:\KK_Agent\.venv\Scripts\python.exe` (Python 3.12, `mcp`, `httpx`, `pillow`, `pytest`).
-- **Live Studio Bridge**: `http://127.0.0.1:17890` (`/ping` and `/rpc`) and global FastMCP server `kk-studio-agent` (23 tools in `~/.gemini/config/mcp_config.json`).
+- **Live Studio Bridge**: `http://127.0.0.1:17890` (`/ping` and `/rpc`) and global FastMCP server `kk-studio-agent` (35 tools / 30 Studio RPCs in `~/.gemini/config/mcp_config.json`).
   - **CRITICAL (Clash Proxy)**: Always pass `trust_env=False` to `httpx.Client` when calling `http://127.0.0.1:17890`.
 - **HARD ISOLATION RED LINE**: **NEVER read, write, edit, or touch `f:\GTA6`**.
 
@@ -37,15 +37,18 @@ Execute Koikatu (`KK`, primary) and Koikatsu Sunshine (`KKS`, compatible) conver
 
 Default every render request to the **Phase 2.5 5-Layer NPR & 5K→2K Lanczos SSAA** pipeline (RTX 5090 captures `5120×2880 → 2560×1440` in `~0.38s`):
 
-1. **Semantic Asset Search (`13,653` Indexed Assets, 100% Chinese Visual Tags)**:
-   - Use MCP `search_assets` (or `E:\KK_Agent\mcp_server\asset_db.py`) to search `146` female character cards, `651` `.dat` poses, and `12,856` Studio scenes (`kk_compatible=True` filters to `12,772` KK1-native scenes).
+1. **Semantic Asset Search (`13,693` Indexed Assets, 100% Chinese Visual Tags)**:
+   - Use MCP `search_assets` (or `E:\KK_Agent\mcp_server\asset_db.py`) to search `146` female cards, `40` KK1-converted male cards (`chara_male`), `651` `.dat` poses, and `12,856` Studio scenes (`kk_compatible=True` filters to `12,772` KK1-native scenes).
+   - For built-in daily & paired H animations (`39,868` entries), call `search_studio_animations` + `load_studio_animation(freeze=True, convert_to_fkik=True)`.
    - For live Studio items/maps, call `search_studio_catalog` (`30,612` items + `254` maps, bilingual JP/ZH).
    - **NEVER full-read 100MB+ PNG cards** (`黄泉.png` 187MB, scenes up to 217MB); use `E:\KK_Agent\mcp_server\png_stream_reader.py` first-`IEND` streaming if reading thumbnails.
-2. **Scene Load, Character Swap, Wardrobe & Pose**:
-   - Load scene + swap character: `load_scene_and_swap_chara(scene_path=..., card_path=..., auto_show_swapped=True)` (`timeout >= 180s`), or standalone `load_or_replace_chara` (`timeout >= 120s`).
+2. **Scene Load, Character Swap, Male Controls, Spatial IK & Couple/H Alignment (Phase 3)**:
+   - Load scene + swap character: `load_scene_and_swap_chara(scene_path=..., card_path=..., auto_show_swapped=True)` (`timeout >= 180s`), or standalone `load_or_replace_chara` (`card_path="default_male"` auto-picks a male card when `sex="male"`).
+   - Male appearance controls: `configure_male_chara(appearance_mode="normal"|"silhouette"|"hidden_body", simple_color=..., visible_son=..., son_length=..., siru_preset=...)`.
    - Wear/adjust outfit: `set_chara_outfit(chara_id=cid, all_state="wear")` (`0=wear, 1=half, 3=off`).
-   - Apply pose & gaze: `apply_pose_and_expression(chara_id=cid, pose_path=..., pos=[...], rot_y=..., fk_bones=[...], eyes_ptn=0, eyes_open=0.84, blink=False, mouth_ptn=1, blush=0.30, eyes_look_ptn="camera", neck_look_ptn="camera")`.
-   - Hide stray scene props (e.g. old shadow planes or placeholder hand props) via `get_scene_state` tree walk + `spawn_or_update_item(item_id=..., visible=False)`.
+   - Spatial surface contact & simultaneous `KK_FKIK + AdvIK`: `configure_kinematics_and_ik(mode="fkik", ground_feet=True)` + `apply_spatial_constraint(effector="right_hand", target_body_part="cheek_r"|"waist_l"|..., target_prop_id=..., sample_mesh_surface=True, pin=True)` (sub-millimeter `0.04–0.05 cm` residual).
+   - Cross-height couple/H alignment & reusable packs: `align_couple_contact(primary_contact="groin_to_kokan"|"embrace_front"|"mouth_to_mouth"|..., limb_contacts=[...], mutual_gaze=True, pin=True)` + `save_couple_pose_pack` / `apply_couple_pose_pack` + `save_pose_card` (native `.dat` export) + `retarget_3d_pose` (Phase 3.5 dual-mode 3D receiver).
+   - Self-check clipping before 2K capture: `capture_quad_workbench(focus="upper_body"|"couple_contact"|"full_body")` renders a 2×2 Main + wall-sliced Ortho Front/Side/Top PNG with 5cm/10cm ruler grids & joint markers.
 3. **5-Layer NPR Material & Lighting Upgrade**:
    - **Materials**: Call `configure_materials(chara_id=cid, style_preset=..., use_tessellation=False)`:
      - `hoyo_porcelain`: luminous Star Rail / Genshin indoor porcelain (`KKUTS` 2-step cel skin/clothes + `xukmi/HairPlus` & `HairFrontPlus` dye-preserving hair + `xukmi/EyePlus` + face/eye `receiveShadows=false`).
@@ -72,6 +75,6 @@ See [references/rpc-and-visual-recipes.md](./references/rpc-and-visual-recipes.m
    NEVER run `dotnet build` (machine uses VS 2022 BuildTools `MSBuild.exe` with `<FrameworkPathOverride>`).
 4. **Unit Tests**:
    ```powershell
-   E:\KK_Agent\.venv\Scripts\pytest.exe -v E:\KK_Agent\tests\test_offline_units.py E:\KK_Agent\tests\test_phase2_units.py
+   E:\KK_Agent\.venv\Scripts\pytest.exe -v E:\KK_Agent\tests\test_offline_units.py E:\KK_Agent\tests\test_phase2_units.py E:\KK_Agent\tests\test_phase3_units.py
    ```
 5. **Living State Maintenance (Zero Manual Handovers)**: Whenever you add RPCs/MCP tools, fix engine bugs, or complete a phase, automatically update `E:\KK_Agent\HANDOFF.md` and `E:\KK_Agent\README.md` in place, and distill new reusable recipes/pitfalls into this skill (`~/.gemini/config/skills/kk-studio-agent/`).
