@@ -33,6 +33,16 @@
 - **拜访任务**：`${context('mdd_schema.yycrm')}.act_task`（`id, code, start_date, customer_id, org, dept, verifystate, obsoleteStatus`）+ `act_task_executor`（`executor`）
 - **外勤明细**：`yycrm.act_signcompute`（业务对象位于 `ACT` 行为管理）
 
+### 1.6 销售发票与销售出库下推开票标准元数据（`SCMSA` / `udinghuo` 域）
+- **页面与业务对象**：单据 `billNo: voucher_saleinvoice`（列表 `voucher_saleinvoicelist`）、`appCode: SCMSA`、`domainKey: udinghuo`（服务端 `domain=udinghuodomain`）、`serviceCode: saleinvoice`、`busiObj: udinghuo.voucher_saleinvoice`
+- **发票类型与隐藏控制开关**：
+  - 表头 `*发票类型` 字段：`bdInvoiceTypeName`（参照 `ucfbasedoc.bd_invoiceref`，关联主表 `bdInvoiceTypeId` / `bdInvoiceTypeCode`，模板默认 `bCanModify=true`）
+  - 左侧隐藏控制复选框：`modifyInvoiceType`（`发票类型可改`，模板默认 `false`、`visible=false`、`bCanModify=false`）；标准前端据此将 `bdInvoiceTypeName` 置为只读（`readonly=""` + `refer-real-readonly`）
+  - 销售出库单同步存在 `modifyInvoiceType`（列表列「发票类型可改」，取值 `0` / `1`）
+- **预置单据转换规则**：
+  - `salesout_saleinvoicelist`（`ustock.st_salesout` → `udinghuo.voucher_saleinvoice`，`groupCode=st_salesout2voucher_saleinvoice`）：**系统规则（`isSys: true`）**，全量 215 行中的 `modifyInvoiceType` 映射行位于纯只读「查看全部」视图，外层「新建」目标字段下拉不开放覆盖
+  - `signconfirmationToSalesOut`（签收确认生成销售出库单）：外层映射将 `modifyInvoiceType` 设为关联选择 `常量`，文本值为 `1`（非布尔字面量 `true`）
+
 ---
 
 ## 2. 跨租户标准 SQL 复用模板

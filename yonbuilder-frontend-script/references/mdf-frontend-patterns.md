@@ -11,6 +11,8 @@
 | 生命周期 | `viewModel.on('afterLoadMeta', fn)` | UI 元数据返回后（异步，仅返回 `Promise` 时阻塞） |
 | 生命周期 | `viewModel.on('afterMount', fn)` | 页面容器渲染完成 |
 | 生命周期 | `viewModel.on('afterLoadData', fn)` | 业务数据返回并渲染完成（同步） |
+| 生命周期 | `viewModel.on('modeChange', fn)` | 页面模式切换（`add` / `edit` / `browse`）时触发；参数可能为字符串或 `{ mode }` |
+| 字段读写态 | `model.setReadOnly(bool)` / `setDisabled(bool)` / `setState(...)` | 控制字段只读/禁用；标准参照常需同时调 `setReadOnly(false)`、`setDisabled(false)` 及 `setState('readOnly'/'disabled'/'bCanModify', ...)` |
 | 校验/保存 | `viewModel.on('beforeValidate', fn)` | 页面内置校验前触发，`return false` 阻止校验 |
 | 校验/保存 | `viewModel.on('beforeSave', fn)` | 保存前触发，`return false` 阻止保存；入参 `args.data.data` 常为 JSON 字符串 |
 | 获取子表 | `viewModel.getGridModel('childrenField')` | **多子表单据必须显式传 `childrenField`**（如 `'MemoapplyBVO'`），不要传设计器容器编码 |
@@ -306,6 +308,88 @@
 })();
 ```
 
+### 3.2 标准单据只读/禁用字段解锁（隐藏控制字段 + 浏览态守卫 + 防覆盖）
+
+**“字段不可编辑”四层只读排查顺序**（由浅入深，避免盲写脚本）：
+1. **已有扩展脚本 / 设计器动作**：核查 `funcScript` 与字段「动作」页签，排除既有自定义控制。
+2. **模板属性 `bCanModify`**：在单据设计器确认目标字段的「允许修改」是否开启。
+3. **同表隐藏控制字段 + 单据转换规则映射**：若模板本身 `bCanModify=true`，检查周边是否存在隐藏控制复选框（如销售发票 `*发票类型` `bdInvoiceTypeName` 左侧隐藏的 `modifyInvoiceType` `发票类型可改`，默认 `false`、`visible=false`），并在「单据转换规则」核查上游源单是否带入了 `0`/`false`。
+4. **系统预置规则是否可外层覆盖**：若对应转换规则为 `isSys: true`（如 `salesout_saleinvoicelist`），确认 `modifyInvoiceType` 是否仅出现在只读「查看全部」视图而不在外层可编辑下拉中；**不可直接改时切勿擅自复制规则改动生产业务流**，改在目标单据 `funcScript` 解锁。
+
+**标准 ES5 + IIFE 解锁模板**（以销售发票 `voucher_saleinvoice` 解除 `*发票类型` `bdInvoiceTypeName` 只读为例）：
+
+```javascript
+(function () {
+  function isEditableMode(explicitMode) {
+    var mode = explicitMode;
+    if (!mode) {
+      try {
+        var params = viewModel.getParams && viewModel.getParams();
+        mode = params && params.mode;
+      } catch (e) {}
+    }
+    if (mode === 'browse') return false;
+    return mode === 'add' || mode === 'edit';
+  }
+
+  function applyUnlock(explicitMode) {
+    if (!isEditableMode(explicitMode)) return;
+
+    try {
+      var modifyModel = viewModel.get && viewModel.get('modifyInvoiceType');
+      if (modifyModel && typeof modifyModel.setValue === 'function') {
+        var curVal = modifyModel.getValue && modifyModel.getValue();
+        if (!curVal) {
+          modifyModel.setValue(true);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      var invTypeModel = viewModel.get && viewModel.get('bdInvoiceTypeName');
+      if (!invTypeModel) return;
+      if (typeof invTypeModel.setReadOnly === 'function') {
+        invTypeModel.setReadOnly(false);
+      }
+      if (typeof invTypeModel.setDisabled === 'function') {
+        invTypeModel.setDisabled(false);
+      }
+      if (typeof invTypeModel.setState === 'function') {
+        invTypeModel.setState('readOnly', false);
+        invTypeModel.setState('disabled', false);
+        invTypeModel.setState('bCanModify', true);
+      }
+    } catch (e) {}
+  }
+
+  function scheduleUnlock(explicitMode) {
+    applyUnlock(explicitMode);
+    setTimeout(function () { applyUnlock(explicitMode); }, 0);
+    setTimeout(function () { applyUnlock(explicitMode); }, 200);
+    setTimeout(function () { applyUnlock(explicitMode); }, 600);
+  }
+
+  viewModel.on('afterLoadData', function () {
+    scheduleUnlock();
+  });
+
+  viewModel.on('afterMount', function () {
+    scheduleUnlock();
+  });
+
+  viewModel.on('modeChange', function (mode) {
+    var m = typeof mode === 'string' ? mode : (mode && mode.mode);
+    if (m === 'add' || m === 'edit') {
+      scheduleUnlock(m);
+    }
+  });
+})();
+```
+
+> **双场景零脏数据验收要求**：
+> 1. **受限源单下推不落库验证**：用控制字段为 `0`/`false` 的真实上游单据下推，确认目标字段去掉 `readonly`/`refer-real-readonly`、参照弹窗可正常打开且改选无报错/无自动还原/无再次置灰，最后取消放弃（0 次保存 POST）。
+> 2. **已审单据浏览态防误解锁验证**：打开已保存/已审核单据进入 `browse` 态，确认目标字段仍保持静态只读文本。
+
 ---
 
 ## 4. 实测高频避坑清单
@@ -319,3 +403,6 @@
 7. **设计器输入焦点误删字段**：在单据设计器中打开 `参照配置` 弹窗或选中画布字段时，直接向左侧 `层级` 搜索框填文本/回车可能误删选中列。每次操作完设计器都应核查 `保存` 按钮是否保持置灰，必要时立即撤销还原。
 8. **保存并启用**：`funcScript` 中仅点击 `保存` 不会在预览页/运行态生效，必须点击 **`保存并启用`** 并刷新预览页签再验证。
 9. **文档页只读抓取提示**：若用友开发者社区文档页（`community.yonyou.com/kb/detail/...`）因微前端/封闭容器导致 DOM `innerText` 为空，可直接查阅同域名下的 MDF 文档页（`docs-mdf`）或通过截图核对示例代码。
+10. **标准参照只读需组合 `setReadOnly` + `setDisabled` + `setState` 并防回调覆盖**：标准产品前端将参照字段锁为只读时，运行态 DOM 常表现为 `readonly=""` + `refer-real-readonly`（而 `disabled` 为 `null`），单调 `setDisabled(false)` 可能无效；需组合调用 `setReadOnly(false)`、`setDisabled(false)` 及 `setState('readOnly'/'disabled'/'bCanModify', ...)`，并通过多拍 `setTimeout`（`0 / 200 / 600ms`）防止标准 `afterLoadData` 回调晚于扩展脚本再次置灰。
+11. **解锁脚本必须做 `browse` 浏览态守卫**：必须显式排除 `mode === 'browse'`，仅对 `add` / `edit` 生效，且验收时需实测已审核单据浏览态未被误解锁。
+12. **系统预置单据转换规则（`isSys: true`）锁定行无法在外层强行覆盖**：如销售出库转销售发票规则 `salesout_saleinvoicelist` 的 `modifyInvoiceType` 仅在纯只读「查看全部」视图中可见，外层「新建」目标字段下拉仅开放允许自定义的字段白名单（搜索显示 `暂无内容`）；切勿擅自复制规则改动生产业务流，优先改用目标单据前端脚本解锁。

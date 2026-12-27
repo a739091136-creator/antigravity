@@ -32,7 +32,7 @@
 | 生产派单 / 应付查询-业务 / 银行记账登记管理 | `AT1FF4990253080003` / `AT1FAFB6F652C80002` / `AT1E3F191852B8000B` | 制造/财务/建模 | 已/未/已 | — |
 
 ### 扩展应用（扩）
-`DPMCUS`（客户信息）、`ACT`（行为管理，含 `act_followrecordcard_invokeFeScript_9b6b`）、`SFA`（销售自动化，含 `sfa_opptcard_invokeFeScript_7503`）、`SCMSA`（销售管理，含 `sqLCES`/`tzbz`/`sqlTest` 与 `voucher_order_invokeFeScript_4470`）、`SQ`、`SDDC`、`Marketingpublic`、`HRED`、`EAR`、`EAP`、`CM`、`RBSM`、`ST`、`PO`、`GZTBDM`、`ED`。
+`DPMCUS`（客户信息）、`ACT`（行为管理，含 `act_followrecordcard_invokeFeScript_9b6b`）、`SFA`（销售自动化，含 `sfa_opptcard_invokeFeScript_7503`）、`SCMSA`（销售管理，含 `sqLCES`/`tzbz`/`sqlTest`、`voucher_order_invokeFeScript_4470` 及 `voucher_saleinvoice_invokeFeScript_916a`［`V1` 已启用，销售发票新增/编辑态解除 `*发票类型` 只读］）、`SQ`、`SDDC`、`Marketingpublic`、`HRED`、`EAR`、`EAP`、`CM`、`RBSM`、`ST`、`PO`、`GZTBDM`、`ED`。
 
 ## 3. 本租户既有自建语义模型索引
 - `/销售分析`：`salesout_analysis`（销售出库分析，供应链仓）、`customer_sales_collection`（客户销售与回款分析，供应链仓）、`DDYCTJ`（销售订单异常统计，公共仓）、`AR001`、`SD_SA_SO001_copy2`、`grossAnalysis_copy1`
@@ -58,3 +58,4 @@
   - `o85182_ZDKHJD` / `Child1`：`iuap_yonbuilder_o85182_104_o85182_zdkhjd` / `...child1`（PC 页 `PT2705726696605090185` / `PT2705726696605089807`，按钮 `btnFetchData`）
   - 脚本与授权：后端 `fetchKeyCustProgress`（ID `2705738250077601806`，V1 已启用）；前端 `o85182_ZDKHJD_invokeFeScript_ad08`（ID `2705741265134157848`，V2 已启用）；已开通 `集成配置 -> API授权 -> 语义模型-取数接口 V2`（`/yonbip/CPC/semantic/v1/query`，APPKEY `2e275f9824424fe8990a0f8b76543e05`）
 - [x] 全部 4 张单据、4 个语义模型、2 张自由报表与零脏数据预览终验已收官（整应用发布按规范交由用户自行决定）
+- [x] 2026-12-27 销售发票 `*发票类型` 解锁：确认预置规则 `salesout_saleinvoicelist` 为 `isSys: true` 不可直接修改 `modifyInvoiceType`；已在 `SCMSA` → `销售发票显示模板`（`voucher_saleinvoice`）启用前端脚本 `voucher_saleinvoice_invokeFeScript_916a`（`funcScript` ID `2707194243990945794`，`V1`），仅 `add`/`edit` 态解锁并经 `1000SM2612230025`（`发票类型可改=0`）下推零脏数据实测通过、`1000AR2612260068` 浏览态仍只读（待用户用真实业务单据最终确认保存放行）
