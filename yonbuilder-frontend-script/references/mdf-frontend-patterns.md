@@ -406,3 +406,11 @@
 10. **标准参照只读需组合 `setReadOnly` + `setDisabled` + `setState` 并防回调覆盖**：标准产品前端将参照字段锁为只读时，运行态 DOM 常表现为 `readonly=""` + `refer-real-readonly`（而 `disabled` 为 `null`），单调 `setDisabled(false)` 可能无效；需组合调用 `setReadOnly(false)`、`setDisabled(false)` 及 `setState('readOnly'/'disabled'/'bCanModify', ...)`，并通过多拍 `setTimeout`（`0 / 200 / 600ms`）防止标准 `afterLoadData` 回调晚于扩展脚本再次置灰。
 11. **解锁脚本必须做 `browse` 浏览态守卫**：必须显式排除 `mode === 'browse'`，仅对 `add` / `edit` 生效，且验收时需实测已审核单据浏览态未被误解锁。
 12. **系统预置单据转换规则（`isSys: true`）锁定行无法在外层强行覆盖**：如销售出库转销售发票规则 `salesout_saleinvoicelist` 的 `modifyInvoiceType` 仅在纯只读「查看全部」视图中可见，外层「新建」目标字段下拉仅开放允许自定义的字段白名单（搜索显示 `暂无内容`）；切勿擅自复制规则改动生产业务流，优先改用目标单据前端脚本解锁。
+13. **移动端列表（`YSListView` / `GridModel`）虚拟字段赋值避坑**：
+    - 移动端列表在设计器新增的未绑定 `文本框`（`virtualField: true`）同时存在 `cItemName`（如 `dctl...`）与 `cFieldName`（如 `item...`），运行态 DOM 按 `data-itemname="dctl..."` 取值；
+    - `gm.setDataSource(nextRows)` 会静默剥离未映射的虚拟属性（导致卡片始终显示 `--`），**正确做法**是使用原生 `gm.updateRow(idx, patch)` + `gm.setCellValue(idx, field, val, false)`（同时写入 `dctl*` 与 `item*`，数值 `0` 转字符串 `'0'`），循环后调用 `gm.triggerBatchRender()` 刷新卡片；
+    - PC 与移动端 `voucher_orderlist` 共享同一前端脚本（如 `voucher_orderlist_invokeFeScript_*`），可通过 `terminalType === '3'` 或 `gm.getColumns()` 是否含移动端 `dctl*` 列精准分流。
+14. **交易类型专属移动端详情模板位置与脚本防中断**：
+    - YonBuilder `页面建模` 仅展示基础扩展模板；交易类型专属的移动端详情模板（如 `移动_内外贸销售（使用）`）托管在 **`UI模板`**（`listTenantTemplates`），点击列表卡片时按 `billmeta/getTplId` 动态路由；
+    - 若目标页面存在既有 `afterLoadData` 异常脚本（如 `getHpaExtCodeRegister` 报 `ReferenceError`），前端取数逻辑应同时挂载 `afterLoadData` 与 `afterMount` 延时触发并按单据键去重，确保不被前序异常中断；
+    - 多模板共用同一前端脚本（如 `voucher_order_invokeFeScript_*`）时，在隔离 IIFE 中枚举各移动端模板表头 `item*`/`dctl*` 编码，找不到控件立即 `return`，避免影响 PC 详情页。

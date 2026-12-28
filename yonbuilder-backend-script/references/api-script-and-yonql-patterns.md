@@ -118,6 +118,9 @@ exports({ entryPoint: MyAPIHandler });
 | **销售订单** | `'udinghuo'` | `voucher.order.Order`<br>`voucher.order.OrderDetail` | 明细网格 `orderDetails`；表头币种 `orderPrices!currency`（档案 ID）；选物料实际触发列常见为 `realProductCode`（`skuId` 异步回填）；可见 `* 税率` 列编码 `taxRate`（`refer`），关联字段 `taxId`（参照 `yonbip-fi-taxpubdoc.RefTable_839443ba26`，回显 `ntaxrate`） |
 | **行政组织 / 部门** | `'ucf-org-center'` | `bd.adminOrg.AdminOrgVO` | 常用列 `id, level, parent, path, principal, branchleader`（加 `enable = 1`） |
 | **员工档案** | `'ucf-staff-center'` | `bd.staff.Staff` / `bd.staff.StaffNew` | 常用列 `id, user_id, dept_id` |
+| **计划订单（MRP/MPS/LRP）** | `'requirementsplanning'` | `mr.planworkbench.PlanOrder` | 三类计划共用同一实体（按 `planType` 区分）；溯源销售订单字段：`firstsource = 'SCMSA.voucher_order'`、`firstSourceDocId`（主表ID）、`firstsourceautoid`（行ID）、`firstupcode`（订单号）、`firstSourceDocLineNo`（行号） |
+| **生产订单** | `'productionorder'` | `po.order.Order`<br>`po.order.OrderProduct` | 关联键 `id = b.orderId`；表头 `status >= 5`（实测 `5=已开工`，`6/7=已完工/已关闭`）；子表溯源销售订单字段：`b.firstsource = 'SCMSA.voucher_order'`、`b.firstsourceid`、`b.firstsourceautoid`、`b.firstupcode`、`b.firstlineno` |
+| **产品入库** | `'ustock'` | `st.storeprorecord.StoreProRecord`<br>`st.storeprorecord.StoreProRecords` | 关联键 `id = b.mainid`；主数量 `b.qty`；溯源销售订单字段：`b.firstsource = 'SCMSA.voucher_order'`、`b.firstsourceautoid`、`b.firstupcode`、`b.firstuplineno`（⚠️ 子表不按 `firstsourceid` 聚合，若后端同时返回 `orderMap[orderId]` 与 `orderMap[orderCode]`，需先从计划/生产单记录 `oid -> ocode` 映射再合并） |
 
 ### 2.3 `cb.rest.invokeFunction` 跨领域调用路径约定
 
