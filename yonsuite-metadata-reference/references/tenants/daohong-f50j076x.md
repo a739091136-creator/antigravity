@@ -127,9 +127,9 @@
 
 - **YonBuilder 前缀与关键应用**：租户自动前缀 **`k40334_`**；核心扩展应用 `PU`（`2704158645775499270`）、`ycSouringInquiry`（`2707148698907312140`）、`ycSupplierManagement`（`2697538434718760965`）；自建采购应用 `AT2587FB4409C40006`（`k40334_WLFLSPDZ` 物料分类审批对照）；5 个供应商准入自建单据 `AT256F84D8086C0007`(`k40334_PSBGY`)、`AT256F66A808BC000A`(`k40334_GYSZLJDB`)、`AT256F535809BC0009`(`k40334_PPAP`)、`AT256F245A09640006`(`k40334_XZPSYD`)、`AT256EEEAA09BC000A`(`k40334_YPRK`)。
 - **关键启用审批流清单（`f50j076x_u8c` 全量 102 条，`f50j076x_approve` 0 条）**：
-  - `请购单_企业级`：`7d41e775-fedb-11f1-97f9-726ee5db9cae`（v15，启用；注意 `分支22` 中 `BGYP`/`RZFWLCG` 双线并行命中）
-  - `研发物料新增`（`bustype=研发物料`）：GF `35aaceda-f47a-11f1-a62c-5ac4d91ae60e`、KJ `6b937793-f47a-11f1-a59d-f6e3332eecd3`（启用）
-  - `物料新增【企业级】`：`0030ceb2-fcfd-11f1-af4c-5e31ff7ab915`（v21，启用；无 `DYLY` 分支、全租户无物料变更审批流）
+  - `请购单_企业级`：`7d41e775-fedb-11f1-97f9-726ee5db9cae`（v15，启用；`分支22` 分支 1 显式含 `BGYP`/`RZFWLCG` 等 8 类业务类型，另一分支为 `以上都不满足执行` 默认分支）
+  - `研发物料新增`（`bustype=研发物料`）：GF `35aaceda-f47a-11f1-a62c-5ac4d91ae60e`、KJ `6b937793-f47a-11f1-a59d-f6e3332eecd3`（启用；KJ 版为 `开始→审核(张烨豫)→结束` 3 节点）
+  - `物料新增【企业级】`：`0030ceb2-fcfd-11f1-af4c-5e31ff7ab915`（**V22**，谢代军 `2026-12-28 14:17` 发布；无 `DYLY` 分支、全租户无物料变更审批流）
   - `定标单-物资采购 `：`7742b0cb-fd31-11f1-97f9-726ee5db9cae`（已由历史 V11 演进至 **V13**，`deploymentId=611fbdb0-01c2-11f2-8e8e-8aa85f94b61d`；单一来源 `总经理` 节点已直连独立 `结束(endEvent_df43fe68)`）
   - `定标单-服务采购`：`aeb58608-fd32-11f1-a6ea-a27c17a48f12`（v7，启用；无单一来源分支）
   - `采购订单`（⚠️ **双流程同时启用冲突**）：`24c23383-ff8b-11f1-b2ae-0a763ce5c121`（`global00` v11）与 `b7c390ab-face-11f1-af4c-5e31ff7ab915`（`GF` v18，其 `分支14` `[ctTplCode] 非空` 误跳过法务/技术/质量评审、弘氟财务错配 `DF/CS-DF`）
@@ -137,11 +137,18 @@
   - **供应商准入相关审批流**：**0 条**
 - **关键自定义特征字段**：
   - 物料申请/档案：`productApplyCharacterDef.DYLY` / `productCharacterDef.DYLY`（单一来源；全库 `10*` 物料 `2,842` 条中 `323` 条为 `true`）
-  - 请购单：表头 `applyOrderDefineCharacter.{JJCD, JHLX, LZLX, DYLY, JHGKBM, CGZXBM, CGZY, XM}`；子表 `applyOrdersDefineCharacter.{CGFS, CPJL, YFWL}`（`CGFS` 枚举：`询比价采购=2703348992894828549`、`直接议价=2703349035822481410`、`单一来源采购=2703349104563978243`、`小额零星采购=2703349250578710529`）；子表自由项 `applyOrdersCharacteristics.MND`（门尼段）
+  - 请购单：表头 `applyOrderDefineCharacter.{JJCD, JHLX, LZLX, DYLY, JHGKBM, CGZXBM, CGZY, XM}`；子表 `applyOrdersDefineCharacter.{CGFS, CPJL, YFWL}`（`CGFS` 全量 5 项均已启用：`gl-CG-000001 招标采购`、`gl-CG-000002 询比价采购=2703348992894828549`、`gl-CG-000003 直接议价=2703349035822481410`、`gl-CG-000004 单一来源采购=2703349104563978243`、`gl-CG-000005 小额零星采购=2703349250578710529`）；子表自由项特征组 `MN 门尼`（含 `MND 门尼段`/`自测门尼`/`供应商门尼`，`10XJ` 分类暂未绑定 `物料模板`）
   - 询价/定标：`buyOfferBodyVODefineCharacter.{CGFS, FUFS, JHFS, CGZY}`、`PriceDecisionDetailDefineCharacter.{CGFS, JHGKBM}`
   - 采购订单：`ctTplCode`/`ctTplName`/`waitingSignFileId`、`purchaseOrderDefineCharacter.{SFXYJSPS, SFXYZLPS}`
   - 采购到货：`arrivalOrdersDefineCharacter.{YFWL, JCJG}`（暂缺门尼检测值/检测报告/供应商批次）
-- **其他重要实测现状**：`uit_inttraderulelist=0`、正式 `GM` 自有仓=0、`st_batchnorulelist` 35 条均为默认 `R00001`、存货核算 `PriceSettingVO` 中 `GM`/`HN` 为 `priceMethod="0"`（其余 7 家为 `"2"`）。
+- **关键扩展脚本清单（`PU` 4 个 / `ycSouringInquiry`）**：
+  - `PU`：`st_purchaseorder_invokeFeScript`(V7, 进口订单前端)、`pu_applyorder_invokeFeScript_0e7d`(V3, `80` 费用类 `LZLX` 赋值/禁混单)、`pu_applyorder_match_approver`(V18, `id=2704526990753398805`, 查 `WLFLSPDZ` 回写表头 `JHGKBM`/`CGZXBM`/`CGZY`)、`getWarehouseClerkByReceiveOrg`(V4, 工作流变量脚本)
+  - `ycSouringInquiry`：`ycibuyoffer_invokeFeScript_cf95`(V2, 屏蔽 `priceModel` 账期项 `3/5/6`)、`getSingleSourceFinanceApprover`(v4)、`getSingleSourceGmApprover`(v2, 子公司返回子公司总经理)
+- **其他重要实测现状（含 `/browser` 界面复核）**：
+  - `ycVendorSetting` 第 3 步已启用 `02 A类`~`06 E类` 5 套资质方案（绑 `9801 A`~`9805 E`、`包含下级=否`、仅正式组织）；第 2 步 `受理权限设置` 为 0 条；`供应商合作关系`/`考评模板管理` 为 0 条。
+  - `uit_inttraderulelist=0`、`内部交易参数`（`调入方生成批次号=不支持`、`开税票后过财务账=否`、`取客户档案维度=内部组织`）、正式 `GM` 自有仓=0、`GZTMSG020` 无自定义出库短信模板。
+  - `st_batchnorulelist` 35 条均为默认 `R00001`，`编码规则` 中 `租户-批次号（默认）` 为手工编号。
+  - 存货核算 `PriceSettingVO`（`FI_IA_Basic_Setting_09`，生效 `2027-01`）：`GM`/`HN` 为 **`priceMethod="0"`（先进先出，非个别计价！）**，其余 7 家为 **`"2"`（全月平均）**；下拉枚举：`0=先进先出 / 1=移动平均 / 2=全月平均 / 3=标准价 / 4=个别计价`。
 
 ## 6. 待补充清单
 - [x] 核实组织架构全量组织清单（9 正式 + 9 `CS-*` 测试镜像，无遗漏）
