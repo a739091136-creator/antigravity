@@ -26,7 +26,7 @@
 | **用户主表** | `u8c-auth` | `base.user.User` | `id, code, name, yhtUserId`（把 `UserRole.user` 映射成 `yhtUserId` UUID） |
 | **BIP 用户参照** | `u8c-auth` | `base.user.BipUser` | `id, code, name`（**`BipUser.id === yhtUserId === StaffNew.user_id`**，可直接写入多选特征字段） |
 | **角色-组织授权** | `u8c-auth` | `sys.auth.RoleUserDataPermissionVO` | `id, userId, roleId, resourceId, resourceTreeId`（支撑「授权查询」`bipUserRoleRpt`；`userId` 为 `yhtUserId`；`resourceId = "666666"` 代表全局 `global00`，应跳过；`"child://<orgId>"` 代表含下级组织） |
-| **请购单** | `upu` | `pu.applyorder.ApplyOrder` | `id, code, org, applyDept, applyOrderDefineCharacter.id, applyOrders.productn`（`ApplyOrders` 无 `applyOrderId`/`manageClass`） |
+| **请购单** | `upu` | `pu.applyorder.ApplyOrder` | `id, code, org, applyDept, operator, applyOrderDefineCharacter.id, applyOrders.productn`（`operator` 为请购人 `bd.staff.StaffNew.id`，需转查 `user_id` 写入多选用户特征字段；`ApplyOrders` 无 `applyOrderId`/`manageClass`） |
 
 ### 1.1 `RoleUserDataPermissionVO` 组织授权判定规则
 
