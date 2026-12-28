@@ -123,10 +123,30 @@
     - 基础模板 `2684781522862997526`（`item2263jc`/`dctl1798366245709_290`、`item3276ae`/`dctl1798423696914_298`）及 `2684781522862997527`（`item2292ch`/`dctl1798425043534_296`、`item3317vf`/`dctl1798425097763_311`）亦已同步。
   - **待留意**：`UI模板` 下尚有 `新品/产品开发申请(移动1)`（`2704262764351717383`）与 `(移动2)`（`2704262798731902983`）备用副本，以及 `新品/产品开发申请(移动)` 列表（`2704262850274131968`），如有启用需按需补配。
 
-## 5. 待补充清单
+## 5. 采购内控基线盘点（2026-12-28 实测更新）
+
+- **YonBuilder 前缀与关键应用**：租户自动前缀 **`k40334_`**；核心扩展应用 `PU`（`2704158645775499270`）、`ycSouringInquiry`（`2707148698907312140`）、`ycSupplierManagement`（`2697538434718760965`）；自建采购应用 `AT2587FB4409C40006`（`k40334_WLFLSPDZ` 物料分类审批对照）；5 个供应商准入自建单据 `AT256F84D8086C0007`(`k40334_PSBGY`)、`AT256F66A808BC000A`(`k40334_GYSZLJDB`)、`AT256F535809BC0009`(`k40334_PPAP`)、`AT256F245A09640006`(`k40334_XZPSYD`)、`AT256EEEAA09BC000A`(`k40334_YPRK`)。
+- **关键启用审批流清单（`f50j076x_u8c` 全量 102 条，`f50j076x_approve` 0 条）**：
+  - `请购单_企业级`：`7d41e775-fedb-11f1-97f9-726ee5db9cae`（v15，启用；注意 `分支22` 中 `BGYP`/`RZFWLCG` 双线并行命中）
+  - `研发物料新增`（`bustype=研发物料`）：GF `35aaceda-f47a-11f1-a62c-5ac4d91ae60e`、KJ `6b937793-f47a-11f1-a59d-f6e3332eecd3`（启用）
+  - `物料新增【企业级】`：`0030ceb2-fcfd-11f1-af4c-5e31ff7ab915`（v21，启用；无 `DYLY` 分支、全租户无物料变更审批流）
+  - `定标单-物资采购 `：`7742b0cb-fd31-11f1-97f9-726ee5db9cae`（已由历史 V11 演进至 **V13**，`deploymentId=611fbdb0-01c2-11f2-8e8e-8aa85f94b61d`；单一来源 `总经理` 节点已直连独立 `结束(endEvent_df43fe68)`）
+  - `定标单-服务采购`：`aeb58608-fd32-11f1-a6ea-a27c17a48f12`（v7，启用；无单一来源分支）
+  - `采购订单`（⚠️ **双流程同时启用冲突**）：`24c23383-ff8b-11f1-b2ae-0a763ce5c121`（`global00` v11）与 `b7c390ab-face-11f1-af4c-5e31ff7ab915`（`GF` v18，其 `分支14` `[ctTplCode] 非空` 误跳过法务/技术/质量评审、弘氟财务错配 `DF/CS-DF`）
+  - `到货通知_copy`：`42db4e24-ff6e-11f1-8485-d235e1f08171`（`upu.pu_arrivalorder` v11，启用；实有 7 个质量节点，5/7 误设 `initiator: true`、`质量部（弘谷）` 无条件触发、4/7 `nousercompleteauto: true`、漏 `生产用包装材料(2697413640127512583)`）
+  - **供应商准入相关审批流**：**0 条**
+- **关键自定义特征字段**：
+  - 物料申请/档案：`productApplyCharacterDef.DYLY` / `productCharacterDef.DYLY`（单一来源；全库 `10*` 物料 `2,842` 条中 `323` 条为 `true`）
+  - 请购单：表头 `applyOrderDefineCharacter.{JJCD, JHLX, LZLX, DYLY, JHGKBM, CGZXBM, CGZY, XM}`；子表 `applyOrdersDefineCharacter.{CGFS, CPJL, YFWL}`（`CGFS` 枚举：`询比价采购=2703348992894828549`、`直接议价=2703349035822481410`、`单一来源采购=2703349104563978243`、`小额零星采购=2703349250578710529`）；子表自由项 `applyOrdersCharacteristics.MND`（门尼段）
+  - 询价/定标：`buyOfferBodyVODefineCharacter.{CGFS, FUFS, JHFS, CGZY}`、`PriceDecisionDetailDefineCharacter.{CGFS, JHGKBM}`
+  - 采购订单：`ctTplCode`/`ctTplName`/`waitingSignFileId`、`purchaseOrderDefineCharacter.{SFXYJSPS, SFXYZLPS}`
+  - 采购到货：`arrivalOrdersDefineCharacter.{YFWL, JCJG}`（暂缺门尼检测值/检测报告/供应商批次）
+- **其他重要实测现状**：`uit_inttraderulelist=0`、正式 `GM` 自有仓=0、`st_batchnorulelist` 35 条均为默认 `R00001`、存货核算 `PriceSettingVO` 中 `GM`/`HN` 为 `priceMethod="0"`（其余 7 家为 `"2"`）。
+
+## 6. 待补充清单
 - [x] 核实组织架构全量组织清单（9 正式 + 9 `CS-*` 测试镜像，无遗漏）
 - [x] 核查总公司「财务管理中心」与各子公司「财务部」部门负责人（`principal`）及 `user_id`（9/9 正式齐全；仅 `CS-HG` 缺失）
 - [x] 核查各子公司组织负责人（`puorgDocId.principal.id`）及总公司 `principal` 维护完整性（18/18 齐全）
 - [x] 完成单一来源采购评审分支配置与 5+1 组 `流程仿真` 验收
-- [x] 已执行 `保存并发布`（版本 `11`）并刷新重载复核持久化无误（如需补齐 `CS-HG` 测试财务部亦可后续补充）
+- [x] 已执行 `保存并发布`（版本 `11`，后演进至线上 `V13`）并刷新重载复核持久化无误（如需补齐 `CS-HG` 测试财务部亦可后续补充）
 - [ ] 「道弘_仓管员」正式环境切流前：补齐各正式组织授权，排查 `胡明辉` 账号姓名显示为空问题，并按需将 `到货通知_copy` 方案同步至正式「到货通知」审批流
