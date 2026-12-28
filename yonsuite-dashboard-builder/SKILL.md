@@ -26,6 +26,7 @@ description: >-
 
 ## 执行提效铁律（跨租户开发必遵）
 
+0. **前置检查（必做）**：开始任何 YS 相关实操前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程已就绪；未就绪则先拉起并请用户完成登录，确认登录后再继续（详见 `yonsuite-cdp-capture`）。
 1. **优先本机 Chrome / 只读 API，严控内置子代理步数**：优先使用 `chrome-devtools` MCP 或 `yonsuite-cdp-capture` 读取完整 JSON/SQL（如 `/semantic/model/get/<modelId>`）；若必须使用内置 `browser` 子代理，**单子代理超过 150 步立即新开子代理**避免长上下文拖慢，并尽量合并每步脚本操作。
 2. **先复用标准元数据，禁止在 `业务模型管理` UI 长步骤翻查**：标准单据（`st_salesout`、`uorders.orders`、`arap_ledger_h`、`merchant`、`owner_map`）直接复用 `yonsuite-metadata-reference`；仅针对租户差异（白名单角色、特征槽位 `vcolN`、特殊单据过滤）跑最小 SQL 探测。
 3. **先抓真实运行态再改设计器**：动手前先确认线上既有模型 SQL/参数/RLS 真实内容（避免文档滞后漏掉白名单角色如 `rl006`）与关键字段分布。

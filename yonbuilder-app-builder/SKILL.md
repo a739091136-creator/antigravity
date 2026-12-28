@@ -15,6 +15,7 @@ description: >-
 > - 对象建模、批量建字段语法、常用标准档案/枚举、唯一约束与导入导出细节：[modeling-and-import.md](./references/modeling-and-import.md)
 > - 前后端脚本模板、语义模型 SQL 与 OpenAPI 取数网关规范：[scripts-and-semantic.md](./references/scripts-and-semantic.md)
 > - 下游自由报表（`report-51`）设计、筛选器参数绑定与公式汇总：参见同级技能 `yonsuite-report-builder`
+> - **前置检查（必做）**：开始任何 YS 相关实操前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程已就绪；否则先拉起并提示用户完成登录后再继续（详见 `yonsuite-cdp-capture`）。
 
 ---
 

@@ -20,6 +20,7 @@ description: >-
 > - 纯流程 `脚本环节`（`AbstractTrigger` + `流程变量设置` + `param.variablesMap` / `businessKey` + `YonQL` 取值）完整规范：参见同级技能 `yonsuite-workflow-script`
 > - 对照表实体建模与 Excel 导入基础流程：参见同级技能 `yonbuilder-app-builder`
 > - 单据前端脚本与安全诊断规范：参见同级技能 `yonbuilder-frontend-script`
+> - **前置检查（必做）**：开始任何 YS 相关实操前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程已就绪；否则先拉起并提示用户完成登录后再继续（详见 `yonsuite-cdp-capture`）。
 
 ---
 

@@ -15,6 +15,7 @@ description: >-
 > **详细参考（按需读取）**：
 > - 筛选器参数绑定、公式与父格规则、UI 控件与高频踩坑速查：[free-report-patterns.md](./references/free-report-patterns.md)
 > - 上游业务对象与语义模型 SQL 开发规范：参见同级技能 `yonbuilder-app-builder`
+> - **前置检查（必做）**：开始任何 YS 相关实操前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程已就绪；否则先拉起并提示用户完成登录后再继续（详见 `yonsuite-cdp-capture`）。
 
 ---
 

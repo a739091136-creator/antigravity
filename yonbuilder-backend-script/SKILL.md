@@ -20,6 +20,7 @@ description: >-
 > - 单据前端 MDF `viewModel` 脚本规范与诊断探针：参见同级技能 `yonbuilder-frontend-script`
 > - 应用建模、语义模型 `openLinker` 取数与导入导出：参见同级技能 `yonbuilder-app-builder`
 > - 工作流 `脚本环节`（`AbstractTrigger`）：参见同级技能 `yonsuite-workflow-script`
+> - **前置检查（必做）**：开始任何 YS 相关实操前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程已就绪；否则先拉起并提示用户完成登录后再继续（详见 `yonsuite-cdp-capture`）。
 
 ---
 

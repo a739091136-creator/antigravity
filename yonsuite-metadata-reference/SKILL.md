@@ -21,6 +21,14 @@ description: >-
 
 ---
 
+## 零、YS 任务前置就绪检查（强制执行）
+
+> **开始任何 YS 相关实操工作前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程是否就绪**：
+> - 未就绪时由 Agent 自动调用 `capture_ys.py` 拉起专用 Chrome（打开目标租户 URL）及抓包进程；
+> - 若未登录或登录已过期，暂停并提示用户在弹出的专用 Chrome 窗口完成登录，**确认登录后再继续**（详见 [yonsuite-cdp-capture](../yonsuite-cdp-capture/SKILL.md) 的「前置就绪检查」；严禁代填凭据或搬运日常浏览器 Cookie）。
+
+---
+
 ## 一、跨租户通用标准物理表速查（0 秒复用）
 
 | 业务域 | 所属查询仓 | 标准物理表与核心列（所有 YS 租户通用） |

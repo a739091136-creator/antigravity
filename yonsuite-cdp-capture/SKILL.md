@@ -31,6 +31,30 @@ description: >-
 
 ---
 
+## 前置就绪检查（所有 YS 任务强制执行）
+
+开始任何涉及 YonSuite / YonBuilder（建模、语义模型、报表、仪表板、前后端脚本、审批流等）的实操任务前，**先执行以下预检**：
+
+1. **检查 `9222` 端口与抓包进程**：
+   ```powershell
+   $prof = "$env:USERPROFILE\.yonsuite-cdp-capture\chrome_profile"
+   $conn = Get-NetTCPConnection -LocalPort 9222 -State Listen -ErrorAction SilentlyContinue
+   Write-Output "ProfileExists=$(Test-Path $prof) | Port9222=$(if($conn){'LISTENING:' + ($conn.OwningProcess -join ',')}else{'NOT_LISTENING'})"
+   ```
+   同时检查后台任务列表（`manage_task` `list`）是否已有运行中的 `capture_ys.py` 抓包进程。
+2. **未就绪则主动拉起**：
+   - 若 `9222` 未监听或无抓包进程，直接后台启动（`IsDaemon: true`, `WaitMsBeforeAsync: 2000`）：
+     ```powershell
+     python "C:\Users\32710\.gemini\config\skills\yonsuite-cdp-capture\scripts\capture_ys.py" --url "https://<目标租户域名>.yonyoucloud.com/"
+     ```
+     *(若 `9222` 已被专用 Chrome 监听但抓包进程未运行，追加 `--no-launch` 即可秒连复用。)*
+   - 调用 `manage_task(Action="status", ...)` 确认输出 `[READY] YonSuite JSON 抓包已启动!`。
+3. **登录门禁（绝不代登或搬运凭据）**：
+   - 提示用户在弹出的专用 Chrome 窗口中确认已登录目标租户（首次登录一次后会话会保存在 `~/.yonsuite-cdp-capture/chrome_profile`，后续只要未过期即可秒连复用）；
+   - **确认用户已登录就绪后再继续**后续摸底、抓包或设计器操作，避免盲走内置 `/browser` 长步骤点击。
+
+---
+
 ## 自动抓包执行流程（Agent Runbook）
 
 ### 1. 后台启动抓包守护进程

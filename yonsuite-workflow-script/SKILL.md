@@ -22,6 +22,7 @@ description: >-
 > - `param` 入参全量表、5 种返回值契约、5 套防御级生产脚本模板、YonQL 实体速查、方案对比与排错表：[script-node-patterns.md](./references/script-node-patterns.md)
 > - 如需采用「对照表 + 单据表头特征字段 + `#AROUND_PROCESS` 后端插件 + 按业务数据选人」方案：参见同级技能 `yonsuite-workflow-approver`
 > - 自建对照表实体建模与 Excel 导入：参见同级技能 `yonbuilder-app-builder`
+> - **前置检查（必做）**：开始任何 YS 相关实操前，先确认专用 Chrome（`9222` 端口）与 `yonsuite-cdp-capture` 抓包进程已就绪；否则先拉起并提示用户完成登录后再继续（详见 `yonsuite-cdp-capture`）。
 
 ---
 
