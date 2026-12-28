@@ -11,20 +11,32 @@
   `id`, `code`, `vouchdate`（单据日期）, `audit_date`, `iCustID`（客户ID）, `isalesorg`（销售组织）, `iOrgid`（库存组织）, `department`（销售部门）, `iOperatorId`/`ioperatorid`（销售员）, `iwarehouse`（仓库）, `ibustypeid`（交易类型）, `status`（已审=`1`）, `verifystate`（已批=`2`）, `write_off_status`（未冲销=`0`）, `fRealMoney`, `payMoney`, `salesOutDefineCharacter`, `ytenant_id`
 - **子表 `${context('mdd_schema.ustock')}.st_salesouts`（`imainid = st_salesout.id`）**：
   `id`, `imainid`, `iProductid`, `qty`, `subQty`, `oriTaxUnitPrice`, **`natSum`**（本币含税金额）, **`oriSum`**（原币含税金额）, `natMoney`（本币无税金额）, `oriMoney`（原币无税金额）, `order_id`, `order_detail_id`, `order_code`, `salesOutsDefineCharacter`
+- **关联销售订单避坑**：销售出库单关联 `uorders.orders` **必须使用 `order_id` / `order_detail_id` / `order_code`**（实测 100% 命中）；**严禁误用 `firstsourceid`**（经过销售报价单 `quote.quote_salesquotation` 的链路下 `firstsourceid` 仅命中约 35%）。
 - **红字退货处理**：退货出库行 `natSum` 为负数，按 `status=1 AND verifystate=2 AND write_off_status=0` 直接 `SUM(natSum)` 即可自动净额冲减。
 
 ### 1.2 销售订单（`uorders` 域）
 - **主表 `uorders.orders`**：
-  `id`, `cOrderNo`, `vouchdate`, `iAgentId`（客户ID）, `iSalesOrgId`, `fRealMoney`（实付/含税金额）, `verifystate`（`2` 已审）, `status`（`1, 2` 有效）, `cNextStatus`（如 `'CONFIRMORDER'`, `'DELIVERY_PART'`, `'DELIVERGOODS'`, `'TAKEDELIVERY'`, `'DELIVERY_TAKE_PART'`）, `iDeleted`（`0` 未删）, `ytenant_id`
+  `id`, `cOrderNo`, `vouchdate`, `iAgentId`（客户ID）, `iSalesOrgId`, `fRealMoney`（实付/含税金额）, `fPayMoney`, `iSubmitSource`, `verifystate`（`2` 已审）, `status`（`1, 2` 有效，`2` 为整单关闭）, `cNextStatus`（如 `'CONFIRMORDER'`, `'DELIVERY_PART'`, `'DELIVERGOODS'`, `'TAKEDELIVERY'`, `'DELIVERY_TAKE_PART'`）, `iDeleted`（`0` 未删）, **`ytenant_id`**（无 `tenant_id` 列）
+- **金额与表避坑**：
+  - `orders_price.fRealMoney_domestic` 在纯本币租户下可能 **100% 为 `NULL`**，直接取 `uorders.orders.fRealMoney`（如需核对本币 `fPayMoney` 可对照 `orders_price.fPayMoney_domestic`）；
+  - `status = 2`（整单关闭）可能出现 `fRealMoney = 0` 但 `fPayMoney > 0`，计算真实成交/应收优先 `fRealMoney`。
+- **订单收款执行明细 `uorders.paymentexedetail`**：`iVouchId = orders.id`，`fPaidMoney` 为订单级已收金额（若需求为「不关联订单、只看客户财务回款」，改用 1.3 `arap_ledger_h`）。
 - **子表 `uorders.orderdetail`（`iorderId = orders.id`）**：
   `id`, `iorderId`, `iProductId`, `fMasterMeasureQuantity`, `fOutBoundQty`, `fSalePayMoney`, `fOutBoundSumMoney`, `orderDetailDefineCharacter`（关联 `uorders.orderdetail_character_define_1`）
 
 ### 1.3 销售回款（`fiearapbill` 域）
 - **台账主表 `${context('mdd_schema.fiearapbill')}.arap_ledger_h`**：
-  `customer_id`, `acc_date`, `acc_amount`, `object_type`（`'1'` 客户）, `arap_event_type`（`'126','127'` 收款）, `status`（`'1'`）, `bln_effect`（`'1'`）, `bln_write_off`（`0`）, `dr`（`0`）, `ytenant_id`
+  `customer_id`, `acc_date`, `acc_amount`, `object_type`（`'1'` 客户）, `arap_event_type`（`'126'` 收款、`127` 收款退款，天然存负；不含 `'106'` 期初与 `'211'/'221'` 核销）, `status`（`'1'`）, `bln_effect`（`'1'`）, `bln_write_off`（`0`）, `dr`（`0`）, `ytenant_id`
+- **4 个高频踩坑**：
+  1. **严禁加 `verifystate = '2'`**：`arap_ledger_h` 上 `126/127` 行的 `verifystate` 恒为 `'0'`（源单 `ar_collection_h` 才是 `'2'`），须用 `status='1' AND bln_effect='1' AND bln_write_off=0`；
+  2. **必须加 `dr = 0`**：存在大量逻辑删除行（不可漏过滤）；
+  3. **必须用 `acc_amount`，不可用 `org_amount`**：`org_amount` 存在空填 `0` 值；
+  4. **主子关联防放大**：若需按子表 `arap_ledger_b`（`dept_id`/`staff_id`）拆解，因 `qt=2` 存在 `1:N`，金额须对 `b.acc_tax_included_amount` 求和，不可重复 `SUM(h.acc_amount)`。
 
 ### 1.4 客户档案、特征项与负责人（`productcenter` / `iuap_apdoc_*`）
-- **主表 `iuap_apdoc_coredoc.merchant`**：`id`, `cCode`, `cName`, `createOrg`, `oCustomerClass_id`, `oCustomerLevel_id`, `oCustomerArea_id`, `oCustomerIndustry_id`, `merchant_character`, `ytenant_id`
+- **主表 `iuap_apdoc_coredoc.merchant`**：`id`, `cCode`, `cName`, `createOrg`, **`create_time`**（业务模型「创建时间」，`datetime`，与 `create_date` 日期一致；⚠️ `cBuildTime` 是「成立时间」，常仅少部分维护）, `oCustomerClass_id`, `oCustomerLevel_id`, `oChannCustomerLevel_id`, `oCustomerArea_id`, `oCustomerIndustry_id`, `merchant_character`, `ytenant_id`
+- **`拓新 / 老客户` 通用口径**（建档 12 个月内为 `拓新`）：
+  `CASE WHEN m.create_time IS NULL THEN '未维护' WHEN DATE(m.create_time) >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN '拓新' ELSE '老客户' END AS 客户类别`
 - **特征表 `iuap_apdoc_coredoc.merchant_character_1`**：`id = merchant.merchant_character`，通用列 `vcol1..55`, `lcol1..50`, `ncol1..50`, `dcol1..50`, `bcol1..50`（单选自定义档案 `vcolN -> iuap_apdoc_basedoc.bd_cust_doc.id`）
 - **分配范围与专管业务员**：`${context('mdd_schema.productcenter')}.merchantapplyrange`（`id, merchantId, orgId, ytenant_id`）+ `iuap_apdoc_coredoc.principal`（`imerchantid, merchantapplyrangeid, bdefaultprincipal, cprofesssalesman, ytenant_id`）
 

@@ -35,7 +35,8 @@
 `DPMCUS`（客户信息）、`ACT`（行为管理，含 `act_followrecordcard_invokeFeScript_9b6b`）、`SFA`（销售自动化，含 `sfa_opptcard_invokeFeScript_7503`）、`SCMSA`（销售管理，含 `sqLCES`/`tzbz`/`sqlTest`、`voucher_order_invokeFeScript_4470` 及 `voucher_saleinvoice_invokeFeScript_916a`［`V1` 已启用，销售发票新增/编辑态解除 `*发票类型` 只读］）、`SQ`、`SDDC`、`Marketingpublic`、`HRED`、`EAR`、`EAP`、`CM`、`RBSM`、`ST`、`PO`、`GZTBDM`、`ED`。
 
 ## 3. 本租户既有自建语义模型索引
-- `/销售分析`：`salesout_analysis`（销售出库分析，供应链仓）、`customer_sales_collection`（客户销售与回款分析，供应链仓）、`DDYCTJ`（销售订单异常统计，公共仓）、`AR001`、`SD_SA_SO001_copy2`、`grossAnalysis_copy1`
+- `/销售分析`：`salesout_analysis`（销售出库分析，供应链仓，已含 `客户类别`）、`customer_sales_collection`（客户销售与回款分析，ID `a332b129-c925-46f3-9973-fabb434d32b8`，脚本表 `t_customer_sales_col`，供应链仓，已含 `客户类别`）、`customer_order_alert`（客户下单预警，ID `240466c9-1dd1-4757-bd5e-5db1aba0fb70`，脚本表 `t_cust_order_alert`，供应链仓，**0 参数**，`DATEDIFF > 30` 天，全量 `1,120` 家）、`DDYCTJ`（销售订单异常统计，公共仓）、`AR001`、`SD_SA_SO001_copy2`、`grossAnalysis_copy1`
+- `/销售报表` 仪表板：`销售分析`（ID `363e1090-1d83-45b5-9f0e-90038f0a8e4b`，`专业版` / `分析1`）：顶部 `统计日期` + 3 列并行排名图（`区域出库排名` / `个人出库排名` / `个人回款排名`［聚合过滤 `[求和]回款额 > 0`］）+ `客户回款表`（8 列，`万` 2 位小数，`474px`）+ `出库明细`（7 列，元，仅按 `客户所有人` 小计，`474px`）+ `客户下单预警`（8 列，无总计，整数居中 `#E04F4F` 红底白字，`474px`，独立于 `统计日期`）
 - `/销售分析`（2026-12-25 新建目标与重点客户模型，全部已验证并保存）：
   - `SM_KEY_CUST_VISIT`（ID `0af5b0a0-9d2a-4714-93c3-73ee90b73033`，`TP查询仓-营销云`，2026-11 有效拜访 2 条）
   - `SM_KEY_CUST_SALES`（ID `ba1a222e-4c90-4141-8ca2-d3b9f515f3c4`，`TP查询仓-公共`）

@@ -226,12 +226,94 @@ GROUP BY
 ## 6. 高频避坑清单
 
 1. **日期筛选上界漏数**：`vouchdate <= '${param('endDate')}'` 在字段含时分秒时可能漏掉末日数据，统一改用 `< DATE_ADD(DATE('${param('endDate')}'), INTERVAL 1 DAY)`。
-2. **模型参数未同步到仪表板**：只有 SQL 中**实际被使用**的参数才会自动同步到仪表板 `模型参数绑定` 并生成同名 `分析参数`；后续改动模型字段/参数需在仪表板点 **`更新模型`**。
+2. **模型参数未同步到仪表板**：只有 SQL 中**实际被使用**的参数才会自动同步到仪表板 `模型参数绑定` 并生成同名 `分析参数`；多模型共用同一对 `startDate/endDate` 时，在 `参数设置 -> 模型参数绑定` 手动绑定到共用参数；后续改动模型字段/参数需在仪表板点 **`更新模型`**。
 3. **`轻量版` 功能受限**：`轻量版` 仪表板只能拖放已保存 `卡片`；需要 `排名图`、`分组表`、`全局筛选面板`、自定义格式和 `联动设置` 时应切到 **`专业版`**。
 4. **`万` 单位被个人首选覆盖**：配置 `缩放比例 = 10000` + `后缀 = 万` + `小数位数 = 2` 时，必须**关闭 `启用首选项数据格式`**，并在标签里开启 **`显示为格式化值`**。
-5. **默认联动防环**：`A -> B + C`、`B -> C` 生效后，系统会自动禁用 `B -> A` 以防循环联动，属正常行为；再次点击已选中项即可解除联动。
+5. **默认联动防环**：`A -> B + C`、`B -> C` 生效后，系统会自动禁用 `B -> A` 以防循环联动，属正常行为；再次点击已选中项即可解除联动；**跨模型联动**必须手动配置字段映射（如 `所属部门 -> 所属部门`、`客户所有人 -> 客户所有人`、`客户编码 -> 客户编码`）。
 6. **返回条数默认 200**：若大区或业务员超过 200 人/部门，记得在图表属性调大 **`返回条数`** 避免静默截断。
 7. **无 `cprofesssalesman` 客户的归属**：若权限严格按客户负责人控制，空负责人客户仅对白名单角色可见，需明确告知业务维护专管业务员。
 8. **保存语义模型弹出引用提示**：修改已被仪表板引用的语义模型保存时会弹出提示，确认无字段/参数破坏性改动后点击 `修改` 完成保存（HTTP 200），再刷新仪表板预览验收。
-9. **截图留证防陈旧**：在仪表板预览态切换 `出库日期` 区间后，务必**点击查询按钮并等待图表与表格重绘完成**再截图核验，避免日期框已是新月、图表仍显示旧月。
+9. **截图留证防陈旧**：在仪表板预览态切换 `统计日期` 区间后，务必**点击查询按钮并等待图表与表格重绘完成**再截图核验，避免日期框已是新月、图表仍显示旧月。
 10. **无意义测试模型清理**：用于探测 SQL 的临时模型尽量不保存；若意外生成了草稿壳记录，收尾时务必在列表删除，保持目录整洁。
+11. **脚本表编码 20 字符硬上限**：`report-28` SQL 脚本表编码（表名）校验 `长度不能超过20`（外层语义模型编码无此限制），命名时提前截短（如 `t_customer_sales_col`、`t_cust_order_alert`）。
+12. **`排名图` 负数柱条偏移修复**：当个别业务员当月净回款为负（退款 > 收款）导致 `0` 轴右移、名次与正柱之间出现空白时，**使用 `数据过滤 -> 聚合过滤`（`[求和]回款额 > 0`，空值不返回数据）**，**严禁用行级 `普通过滤`**（否则会误删正数业务员名下的正常退款抵减，造成净额虚增）。
+13. **加权比率防错误 `SUM`**：`回款率` 等比率字段不要作为普通原始度量放入语义模型 SQL；在仪表板 `自定义字段` 中用 `IF SUM([销售额]) = 0 THEN NULL ELSE SUM([回款额]) / SUM([销售额]) END`，并将 `行合计设置` 设为 `聚合依据 = 明细数据`、`聚合类型 = 指标聚合类型`，确保总计行精准且除零显示空白。
+14. **一客一行去合并排行表与 `客户下单预警` 模式**：
+    - `分组表` 取消全部维度 `合并` 勾选 + 关闭维度 `小计` + `自定义排序`（删默认维度排序行，改按度量降序）+ `支持表头排序`；
+    - 预警表使用 **0 参数独立语义模型**（`HAVING DATEDIFF(CURDATE(), MAX(DATE(o.vouchdate))) > 30`），在 `统计日期` 切月时保持不变；关闭 `行合计`（天数不求和），设整数/0 小数/无千分位/居中，并用 `条件格式 -> 突出单元格规则 -> 大于` 整格红底 `#E04F4F` + 白字 `#FFFFFF`。
+15. **三列并行布局与栅格等高**：顶部 3 张 `排名图` 用 `24` 列均分为 `8 + 8 + 8` 同行同高；下方多张通栏明细表扩展总栅格行时务必选 **`保持组件栅格数`**，统一设为 `17` 栅格行（约 `473~474px`）。
+
+---
+
+## 7. 扩展多模型 SQL 模板（订单+回款一客一行 / 无参数下单预警）
+
+### 7.1 客户订单销售额 + 财务净回款一客一行（`UNION ALL` 合并）
+
+```sql
+SELECT
+  COALESCE(s_dept.name, '未分配') AS 所属部门,
+  COALESCE(s.name, '未分配') AS 客户所有人,
+  m.cCode AS 客户编码,
+  m.cName AS 客户名称,
+  COALESCE(lvl.name, '未维护') AS 客户级别,
+  CASE
+    WHEN m.create_time IS NULL THEN '未维护'
+    WHEN DATE(m.create_time) >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN '拓新'
+    ELSE '老客户'
+  END AS 客户类别,
+  SUM(agg.sales_amt) AS 销售额,
+  SUM(agg.collect_amt) AS 回款额,
+  SUM(agg.sales_amt) - SUM(agg.collect_amt) AS 差额
+FROM (
+  SELECT o.iAgentId AS cust_id,
+    CAST(o.fRealMoney AS DECIMAL(24, 8)) AS sales_amt,
+    CAST(0 AS DECIMAL(24, 8)) AS collect_amt
+  FROM uorders.orders o
+  WHERE o.ytenant_id = '${var('租户id')}'
+    AND o.iDeleted = 0 AND o.verifystate = 2 AND o.status IN (1, 2)
+    <#if (param('startDate')!'') != ''>AND o.vouchdate >= DATE('${param('startDate')}')</#if>
+    <#if (param('endDate')!'') != ''>AND o.vouchdate < DATE_ADD(DATE('${param('endDate')}'), INTERVAL 1 DAY)</#if>
+  UNION ALL
+  SELECT h.customer_id AS cust_id,
+    CAST(0 AS DECIMAL(24, 8)) AS sales_amt,
+    CAST(h.acc_amount AS DECIMAL(24, 8)) AS collect_amt
+  FROM ${context('mdd_schema.fiearapbill')}.arap_ledger_h h
+  WHERE h.ytenant_id = '${var('租户id')}'
+    AND h.dr = 0 AND h.object_type = '1' AND h.arap_event_type IN ('126', '127')
+    AND h.status = '1' AND h.bln_effect = '1' AND h.bln_write_off = 0
+    <#if (param('startDate')!'') != ''>AND DATE(h.acc_date) >= DATE('${param('startDate')}')</#if>
+    <#if (param('endDate')!'') != ''>AND DATE(h.acc_date) < DATE_ADD(DATE('${param('endDate')}'), INTERVAL 1 DAY)</#if>
+) agg
+LEFT JOIN iuap_apdoc_coredoc.merchant m ON m.id = agg.cust_id
+-- 接 owner_map (ROW_NUMBER 防跨组织翻倍) + bd_staff + org_orgs s_dept + merchant_character_1 + bd_cust_doc + RLS WHERE
+GROUP BY COALESCE(s_dept.name, '未分配'), COALESCE(s.name, '未分配'), m.id, m.cCode, m.cName, COALESCE(lvl.name, '未维护'),
+  CASE WHEN m.create_time IS NULL THEN '未维护' WHEN DATE(m.create_time) >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN '拓新' ELSE '老客户' END
+```
+
+### 7.2 无参数客户下单预警（`DATEDIFF > 30` 天）
+
+```sql
+SELECT
+  COALESCE(s_dept.name, '未分配') AS 所属部门,
+  COALESCE(s.name, '未分配') AS 客户所有人,
+  COALESCE(lvl.name, '未维护') AS 客户级别,
+  CASE
+    WHEN m.create_time IS NULL THEN '未维护'
+    WHEN DATE(m.create_time) >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN '拓新'
+    ELSE '老客户'
+  END AS 客户类别,
+  m.cCode AS 客户编码,
+  m.cName AS 客户名称,
+  DATE_FORMAT(lo.last_order_date, '%Y-%m-%d') AS 上次下单日期,
+  DATEDIFF(CURDATE(), lo.last_order_date) AS 距离上次下单天数
+FROM (
+  SELECT o.iAgentId AS cust_id, MAX(DATE(o.vouchdate)) AS last_order_date
+  FROM uorders.orders o
+  WHERE o.ytenant_id = '${var('租户id')}'
+    AND o.iDeleted = 0 AND o.verifystate = 2 AND o.status IN (1, 2)
+  GROUP BY o.iAgentId
+  HAVING DATEDIFF(CURDATE(), MAX(DATE(o.vouchdate))) > 30
+) lo
+INNER JOIN iuap_apdoc_coredoc.merchant m ON m.id = lo.cust_id
+-- 接 owner_map (ROW_NUMBER 防跨组织翻倍) + bd_staff + org_orgs s_dept + merchant_character_1 + bd_cust_doc + RLS WHERE
+```
