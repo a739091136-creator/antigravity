@@ -14,7 +14,7 @@ Execute Koikatu (`KK`, primary) and Koikatsu Sunshine (`KKS`, compatible) conver
 - **Live Game Install**: `E:\Koikatu` (`CharaStudio.exe`, `123.1 GB` / `10,289` zipmods loaded via `ForStudioScenesLoading`).
 - **Secondary Asset Library**: `G:\Koatsueaunxcy\Koikatsu.v.1.1.4\UserData\Studio\scene` & `chara\female` (indexed alongside `E:\Koikatu` in `E:\KK_Agent\data\assets.sqlite`).
 - **Python Environment**: `E:\KK_Agent\.venv\Scripts\python.exe` (Python 3.12, `mcp`, `httpx`, `pillow`, `pytest`).
-- **Live Studio Bridge**: `http://127.0.0.1:17890` (`/ping` and `/rpc`) and global FastMCP server `kk-studio-agent` (50 tools / 36 Studio RPCs in `~/.gemini/config/mcp_config.json`), plus on-demand RTX 5090 Pose Arena GPU Worker on `http://127.0.0.1:17891` (`workers/pose_arena_worker.py` via ComfyUI Python 3.13 CUDA 13, 90s idle VRAM auto-unload).
+- **Live Studio Bridge**: `http://127.0.0.1:17890` (`/ping` and `/rpc`) and global FastMCP server `kk-studio-agent` (55 tools / 38 Studio RPCs in `~/.gemini/config/mcp_config.json`), plus on-demand RTX 5090 Pose Arena & Pose Search GPU Worker on `http://127.0.0.1:17891` (`workers/pose_arena_worker.py` via ComfyUI Python 3.13 CUDA 13, 90s idle VRAM auto-unload; pure-ASCII `HF_HOME=E:\KK_Agent\cache\hf_models`).
   - **CRITICAL (Clash Proxy)**: Always pass `trust_env=False` to `httpx.Client` when calling `http://127.0.0.1:17890` or `http://127.0.0.1:17891`.
 - **HARD ISOLATION RED LINE**: **NEVER read, write, edit, or touch `f:\GTA6`**.
 
@@ -39,8 +39,12 @@ Default every render request to the **Phase 3.2 Minimalist Clean Baseline** (`cl
 
 1. **Semantic Asset Search & Curated Pool (`13,693` Assets + Top-20 `curated_scenes.json`)**:
    - Check `E:\KK_Agent\data\curated_scenes.json` first for pre-vetted high-detail scenes (`A1–A5` Vintage Euro, `B1–B5` Japanese Courtyard, `C1–C5` Modern Daily, `D1–D5` Intimate/H Suites).
-   - Use MCP `search_assets` (or `E:\KK_Agent\mcp_server\asset_db.py`) to search `146` female cards, `40` KK1-converted male cards (`chara_male`), `651` `.dat` poses, and `12,856` Studio scenes (`kk_compatible=True` filters to `12,772` KK1-native scenes).
-   - For built-in daily & paired H animations (`39,868` entries), call `search_studio_animations` + `load_studio_animation(freeze=True, convert_to_fkik=True)`.
+   - Use MCP `search_assets` (or `E:\KK_Agent\mcp_server\asset_db.py`) to search `146` female cards, `40` KK1-converted male cards (`chara_male`), **`651` visually tagged `.dat` poses (`100.0%` coverage with `P0001..P0027` thumbnails)**, and `12,856` Studio scenes (`kk_compatible=True` filters to `12,772` KK1-native scenes).
+   - **Template-First Posing (Phase 4A — ALWAYS prefer before monocular 3D IK fitting!)**:
+     - Given any reference image (solo or 2-person couple), first call `search_poses_by_image(image_path=..., person_count="auto"|1|2, source_filter="all"|"pose_only"|"scene_only", top_k=8)` (`~1.0s` warm over `12,455` SigLIP embeddings + `8,330` 64-D 2D skeleton geometry signatures, with person-ROI cropping & hidden-chara couple filtering) to get a `2×4` Top-8 visual candidate board.
+     - For any matched scene card (including `3,074` 1P / `2,634` 2P / `4,887` `2CHAN` pose cards), use zero-load `inspect_scene_poses(scene_path)` + `steal_pose_from_scene(scene_path=..., chara_ids=[...], preserve_relative_layout=True, ground_feet=True)` (~1s, zero map/texture reload, zero `ExtensibleSaveFormat` hook firing, safe female↔male cross-sex FK/IK copy, group-uniform grounding preserving vertical `dy`).
+     - For built-in daily & paired H animations (`39,868` entries), call `search_studio_animations` + `preview_animation_filmstrip(group, category, no, frames=9)` (`3×3` photographer contact sheet) + `load_studio_animation(freeze=True, convert_to_fkik=True)`.
+     - Persist reusable 16:9 panels as declarative JSON via `manage_shot_recipe(action="save"|"load"|"list", ...)` instead of writing one-off 400-line Python shot scripts.
    - For live Studio items/maps, call `search_studio_catalog` (`30,612` items + `254` maps, bilingual JP/ZH).
    - **NEVER full-read 100MB+ PNG cards** (`黄泉.png` 187MB, scenes up to 217MB); use `E:\KK_Agent\mcp_server\png_stream_reader.py` first-`IEND` streaming if reading thumbnails.
 2. **Scene Load, Character Swap, Male Controls, Biomechanical IK & Couple/H Alignment (Phase 3 / 3.2)**:
@@ -79,8 +83,12 @@ See [references/rpc-and-visual-recipes.md](./references/rpc-and-visual-recipes.m
    NEVER run `dotnet build` (machine uses VS 2022 BuildTools `MSBuild.exe` with `<FrameworkPathOverride>`).
 4. **Unit Tests**:
    ```powershell
-   E:\KK_Agent\.venv\Scripts\pytest.exe -v E:\KK_Agent\tests\test_offline_units.py E:\KK_Agent\tests\test_phase2_units.py E:\KK_Agent\tests\test_phase3_units.py E:\KK_Agent\tests\test_phase35_units.py E:\KK_Agent\tests\test_perf_and_memory_units.py
+   E:\KK_Agent\.venv\Scripts\pytest.exe -v E:\KK_Agent\tests\test_offline_units.py E:\KK_Agent\tests\test_phase2_units.py E:\KK_Agent\tests\test_phase3_units.py E:\KK_Agent\tests\test_phase35_units.py E:\KK_Agent\tests\test_perf_and_memory_units.py E:\KK_Agent\tests\test_phase4a_units.py
    ```
+5. **Phase 4A Pitfalls Verified Live**:
+   - **Zero-Hook Binary `SceneInfo` Parsing**: Never call `Studio.SceneInfo.Load(path)` inside `steal_pose_from_scene` because `ExtensibleSaveFormat` hooks `SceneInfo.Load` and overwrites active scene extData; read `dicObject` directly via `BinaryReader` + `ObjectInfo.Load(br, ver, false, true)` (`_import=false` avoids mutating `sceneInfo.hashIndex`). Map `activeFK[i]` via `Studio.FKCtrl.parts[i]` (NOT `1 << i`), wrap `animeNormalizedTime % 1f`, and apply group-uniform foot grounding when `preserve_relative_layout=true` on couples so vertical elevation offsets (`dy`) stay intact.
+   - **Windows Unicode User Path + `sentencepiece` Crash**: C++ `sentencepiece` inside `transformers` SigLIP fails on `C:\Users\伟\.cache\huggingface`; ALWAYS set pure-ASCII `HF_HOME=E:\KK_Agent\cache\hf_models` BEFORE importing `comfy`/`transformers` and pass explicit `cache_dir=r"E:\KK_Agent\cache\hf_models\hub"`.
+   - **Scene Card Hidden Placeholder Chara Filtering**: `assets.sqlite.chara_count` counts hidden/off-camera embedded characters too; for 2-person `search_poses_by_image`, filter on BOTH `chara_count == 2` AND `detected_persons >= 2` (from `RT-DETR`) and crop the query image to the detected person(s) union bbox before SigLIP encoding to suppress background wallpaper bias.
 5. **Living State Maintenance (Zero Manual Handovers)**: Whenever you add RPCs/MCP tools, fix engine bugs, or complete a phase, automatically update `E:\KK_Agent\HANDOFF.md` and `E:\KK_Agent\README.md` in place, and distill new reusable recipes/pitfalls into this skill (`~/.gemini/config/skills/kk-studio-agent/`).
 6. **Unity 5.6 `CharaStudio` Tiny-Window / 5K Registry Corruption & Fixed 2K/30FPS Lock**: `CharaStudio` ignores `UserData/setup.xml` and persists whatever client size Windows reports on exit into `HKCU\Software\illusion\Koikatu\CharaStudio`. `KK_AgentBridge` locks `2560×1440` windowed + `30 FPS` (`vSyncCount=0` + `Application.targetFrameRate=30`, enforced **after** any `QualitySettings.SetQualityLevel` call and every 2s via `TickPerformanceWatchdog`), backed by `E:\KK_Agent\scripts\apply_perf_profile.ps1` and Desktop shortcut args `-screen-width 2560 -screen-height 1440 -screen-fullscreen 0`.
 7. **Massive VRAM Leaks Fixed (Must Preserve)**:
