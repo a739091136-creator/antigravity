@@ -60,3 +60,8 @@
   - 脚本与授权：后端 `fetchKeyCustProgress`（ID `2705738250077601806`，V1 已启用）；前端 `o85182_ZDKHJD_invokeFeScript_ad08`（ID `2705741265134157848`，V2 已启用）；已开通 `集成配置 -> API授权 -> 语义模型-取数接口 V2`（`/yonbip/CPC/semantic/v1/query`，APPKEY `2e275f9824424fe8990a0f8b76543e05`）
 - [x] 全部 4 张单据、4 个语义模型、2 张自由报表与零脏数据预览终验已收官（整应用发布按规范交由用户自行决定）
 - [x] 2026-12-27 销售发票 `*发票类型` 解锁：确认预置规则 `salesout_saleinvoicelist` 为 `isSys: true` 不可直接修改 `modifyInvoiceType`；已在 `SCMSA` → `销售发票显示模板`（`voucher_saleinvoice`）启用前端脚本 `voucher_saleinvoice_invokeFeScript_916a`（`funcScript` ID `2707194243990945794`，`V1`），仅 `add`/`edit` 态解锁并经 `1000SM2612230025`（`发票类型可改=0`）下推零脏数据实测通过、`1000AR2612260068` 浏览态仍只读（待用户用真实业务单据最终确认保存放行）
+- [x] 2026-12-29 通用报销单进项税按税率自动分流制证（方案一落地）：
+  - `事项分录模板`（`fiaai002`）：`GROUPRBSM000019`（通用费用-审批，ID `2686970789184405516`）第 4 行与 `GROUPRBSM000018`（通用费用-结算，ID `2685642845435985924`）第 3 行全部 9 处引用切换至 `CommonExpInvoiceDetailVO` / `expinvoicedetails`（`ndeducttaxmny`/`nnatdeducttaxmny`/`vinvoicecurrency`/`vnatexchratetype`/`dnatexchratedate`/`nnatexchrate`/`nnatexchrateOps`/`pk_taxrate`），`GROUPRBSM000019` 启用分录合并规则 `SYS001 系统默认规则`（ID `2154290425247563854`）。
+  - `影响因素关联`（`fiaai024`）：`通用费用（审批）`（ID `2686973769892233313`）与 `通用费用（结算）`（ID `2686983759990358024`）的 `税目` 改为 `CommonExpInvoiceDetailVO@pk_taxrate`（`税目税率[通用报销单发票明细]`，`usingStatus=1`）。
+  - `RBSM` 前端校验脚本 `znbzbx_expensebill_invokeFeScript_e5cf`（ID `2685610641758617613`，`V2` 已启用，通用于 `通用报销单` 与 `商旅月结账单-财务专用`）：挂载 `beforeSave` + `beforeSubmit`，整数分精度校验账单可抵扣行必填税率、分摊与报销明细税额一致、单据申报税额与账单明细可抵扣税额合计一致。
+  - 验收实证：`GRRD2612290002` 模拟事项分录精准生成 `2221010102`（9%）=`71.84`、`2221010104`（3%）=`2.01`，借贷 `988.84==988.84` 平衡；`GRRD2612250004` 模拟分录精准算出进项税 `656.41`（提示差 1 分）且浏览态点「提交」被前端脚本精准拦截（零脏数据）。
