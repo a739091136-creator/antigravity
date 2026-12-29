@@ -6,8 +6,10 @@ description: >-
   reimbursement (差旅费报销单/差旅补贴标准/转换模板/差旅报销规则), expense audit
   (智能稽核/抬头规则), expense budget (费用预算/预算检查工具), expenditure contracts
   (支出合同), private-car mileage (私车公用), corporate cards (公务卡), anomaly
-  document handling (异常单据处理), or troubleshooting reimbursement amounts,
-  budget deductions, missing expense items, or unmatched standards in YonSuite.
+  document handling (异常单据处理), HR performance management (人力云/绩效管理/员工绩效/
+  组织绩效/目标管理/绩效流程/绩效模板/绩效计划/绩效期间/强分规则/绩效设置), or troubleshooting
+  reimbursement amounts, budget deductions, missing expense items, or unmatched
+  standards in YonSuite.
 ---
 
 # YonSuite 实用导航与模块排查指南
@@ -27,7 +29,7 @@ description: >-
 
 ---
 
-## 二、`费控服务` & `采购云` 子域文档索引（按需读取）
+## 二、`费控服务`、`采购云` & `人力绩效` 子域文档索引（按需读取）
 
 ### A. `财务云 > 费控服务`
 
@@ -51,6 +53,18 @@ description: >-
 | 找**价格中心**（定价类型/价格模板/取价顺序/取价策略/价格目录/取价日志）、**订单带不出价格排查5步链**、**寻源到合同**（任务/询比价/招投标/专家/采购合同）、**三套合同边界对比** | [references/procurement-pricing-and-sourcing.md](./references/procurement-pricing-and-sourcing.md) |
 | 找**采购执行单据链**、**`采购参数`**（超量/价格/自动结算/容差）、暂估 vs 结算、**库存管理**（入库/可用量/货权转移/库存关账）、**条码管理**、**库存计划** | [references/procurement-execution-and-inv.md](./references/procurement-execution-and-inv.md) |
 | 找**供应链协同**（采购/委外/质量/结算协同 + `运费`）、**卖家服务**、**数智采购合规与预警**、`混合云集成异常预警`、**委外参数**、**应付/存货核算业财对账4大入口** | [references/procurement-collab-and-recon.md](./references/procurement-collab-and-recon.md) |
+
+### C. `人力云 > 绩效管理` & `人力公共`（绩效自助/团队管理）
+
+> **入口易混淆提醒**：
+> - **`绩效期间`（`HRPM-MDD0110`）** 不在 `绩效管理` 下，而在 **`人力公共 > 人力设置 > 通用设置`**；
+> - **员工自助**（`我的目标`/`我的绩效`/`我的反馈`）与 **团队执行**（`部门绩效` 9 项 / `组织绩效` 10 项合约链路）全部位于 **`人力公共`**；
+> - 注意区分三大“绩效”模块：**`人力云 > 绩效管理`**（员工/组织考核，含 `HRPM`/`HRJX` 两套微服务） vs **`财务云 > 企业绩效服务`**（全面预算/EPM） vs **`CRM > 销售绩效管理`**（销售业绩/评测/佣金）。
+
+| 遇到什么问题 | 读取哪个文档 |
+|---|---|
+| 查**员工绩效**（`绩效设置` 10 项开关、初始化导航、考核对象类型/等级/评分/指标分类/指标库/强分/代理、13 个预置执行人类别、流程 4 页签 & 模板 3 页签、`绩效单元` vs `结果审核单元`、员工/试用期/汇总三类计划、结果调整与 10 大报表）、**目标管理**、**`人力公共 > 个人自助 / 部门绩效`** 及 V1/V2 菜单差异 | [references/hr-performance-employee.md](./references/hr-performance-employee.md) |
+| 查**组织绩效**（`组织绩效设置` 6 项开关、计量单位、3 个预置执行角色、计算/评价/一票否决/强分规则、指标库/流程/模板/计划/数据采集监控/结果、6 大标准步骤 & `人力公共 > 团队管理 > 组织绩效` 10 步合约执行链） | [references/hr-performance-org.md](./references/hr-performance-org.md) |
 
 ### 费控强关联平行模块（`财务云` 下）
 - **`商旅服务`**：企业/个人订单中心、商旅预订
@@ -84,7 +98,17 @@ description: >-
 ### 4. `差旅费报销单` 的 `AI帮我算` 按钮置灰
 - 须先在 `账单明细` 点击 `添加账单` 关联账单或存在有效行程后才会激活。
 
+### 5. `人力云 > 绩效管理` 找不到绩效期间、员工自助或评分/合约入口
+- `绩效期间`：`人力公共 > 人力设置 > 通用设置 > 绩效期间`（`HRPM-MDD0110`），需点 `生成期间` 并启用。
+- 个人自助（`我的目标`/`我的绩效`/`我的反馈`）与团队执行（`部门绩效` 9 项、`组织绩效` 10 项合约链路）均在 **`人力公共`** 下。
+
+### 6. 员工绩效选不到定量指标 / 评分提交受阻 / 找不到主管审批人
+- **选不到定量指标**：检查 `绩效管理 > 目标绩效设置 > 绩效设置 > 员工填报定量指标`（默认 `不允许`）。
+- **评分提交报错定量得分为空**：检查 `绩效设置 > 评分提交时检查定量指标得分`（勾选则强校验）。
+- **选不到考核对象类型**：`考核对象类型`（`HRPM-MDD0170`）预置 4 条默认**停用**，需先启用并授权。
+- **找不到主管/审核人**：`BMZG` 主管取员工最新任职上的主管字段（非部门负责人 `BMFZR`）；审核角色 `SHDY*` 取 `结果审核单元` 绑定组织/部门。
+
 ---
 
 ## 四、后续扩展说明
-学习其他 YonSuite 模块（如 `财务会计`、`采购供应`、`销售服务`、`人力云`、`生产制造`）时，在 `references/` 下新增对应模块 `.md` 并在上表补一行索引即可。
+学习其他 YonSuite 模块（如 `财务会计`、`销售服务`、`生产制造`、人力云其他子模块）时，在 `references/` 下新增对应模块 `.md` 并在上表补一行索引即可。
