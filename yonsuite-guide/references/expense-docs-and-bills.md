@@ -42,8 +42,10 @@
 
 > **通用报销单/差旅费报销单 按税率生成进项税凭证避坑（已验证）**：
 > - `事项分录模板`（`fiaai002`）允许**不同分录行**取不同子表，但**同一分录行内严禁混用多个子/孙表**（否则保存报：`该模板第[N]行存在跨子/孙表设置的字段，不允许保存`）。
-> - 进项税科目无辅助核算时，无需在 `费用分摊` 维护税率；可直接将进项税分录行**整行**（`oriAmount`/`amount`/`oriCurrtypeId`/`rateTypeId`/`financeProperty` 汇率三项/`businessProperty.taxSubjectId` 税目共 9 处引用）统一切到 `账单明细`（`expinvoicedetails`，字段为 `ndeducttaxmny`/`nnatdeducttaxmny`/`vinvoicecurrency`/`vnatexchratetype`/`dnatexchratedate`/`nnatexchrate`/`nnatexchrateOps`/`pk_taxrate`），并同步调整 `影响因素关联`（`fiaai024`）中 `税目` 指向 `CommonExpInvoiceDetailVO@pk_taxrate`、开启分录合并规则。
-> - 注意配套防借贷不平校验：`表头/费用分摊可抵扣税额合计 == 账单明细可抵扣税额合计`（常见差异：月结尾差、漏关联专票、无票手填税额）。
+> - 进项税科目无辅助核算时，无需在 `费用分摊` 维护税率；可直接将进项税分录行**整行**（`oriAmount`/`amount`/`oriCurrtypeId`/`rateTypeId`/`financeProperty` 汇率三项/`businessProperty.taxSubjectId` 税目共 9 处引用）统一切到 `账单明细`（`expinvoicedetails`，字段为 `ndeducttaxmny`/`nnatdeducttaxmny`/`vinvoicecurrency`/`vnatexchratetype`/`dnatexchratedate`/`nnatexchrate`/`nnatexchrateOps`/`pk_taxrate`），并同步调整 `影响因素关联`（`fiaai024`）中 `税目` 指向对应 `InvoiceDetailVO@pk_taxrate`、开启分录合并规则。
+> - **差旅费报销单特有坑点 1（商旅企业支付订单混入 `expinvoicedetails`）**：企业直付商旅订单（火车/用车/酒店/飞机订单）同样落在 `expinvoicedetails` 中，带有 `ndeducttaxmny != 0` 且 `pk_taxrate == null`，并可能存在 `ncompanypaymny == 0` 的退改/服务费订单。若费用分摊不含企业支付（`travelExpApportMnySource = 0`），凭证模板条件公式必须排除商旅订单：`(isNull(expinvoicedetails.orderNo) || expinvoicedetails.orderNo == "") && (isNull(expinvoicedetails.ncompanypaymny) || expinvoicedetails.ncompanypaymny == 0)`，前端校验脚本同步按 `hasValue(inv.orderNo) || toCents(inv.ncompanypaymny) !== 0` 跳过。
+> - **差旅费报销单特有坑点 2（`blnDeletable: 0` 跨子表 `businessProperty`）**：预置差旅审批模板的进项税分录行可能多出 5 条 `blnDeletable: 0, blnMustInput: 0` 的业务属性（`costItemId`/`projectId`/`busiOrgId`/`busiDeptId`/`costCenterId`）指向 `expapportions.*`，整行切子表时须同步将其 `fieldValue` 清空为 `""`，否则触发跨子表保存拦截。
+> - 注意配套防借贷不平校验：`表头/费用分摊可抵扣税额合计 == 账单明细可抵扣税额合计`（差旅仅汇总个人报销发票，常见差异：月结尾差、漏关联专票、无票手填税额）。
 
 ### 2. `差旅费报销单` 重点机制
 
