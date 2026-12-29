@@ -110,3 +110,32 @@ memo,备注,文本;
    - 平台大批量导入会分批提交，**无整批全量事务回滚**，导入前建议先用少量数据核对模板。
    - **覆盖更新不会自动删除子表被删行**：若需整月替换考勤明细，推荐先删旧单或清空旧明细再整单重导。
    - 引用字段默认可按编码/名称翻译；如需在租户级限定仅按工号/编码严格匹配，待应用发布后在 YonSuite【导入导出模板】中针对该业务对象新建模板并配置「参照配置」。
+
+---
+
+## 7. 批量 API 建模、自定义表参照与设计器同步踩坑（实测沉淀）
+
+1. **保留字段名**：实体属性编码 **`creator`** 为平台保留字，建表时改用 **`initiator`**（发起人）等非保留编码。
+2. **自建实体作为「单选引用」目标的前置条件**（缺一不可）：
+   - 目标实体必须挂实体级标签 **`doc`**（`是否可被引用`），否则不会出现在 `新建参照` 可选树中；
+   - 目标实体需至少有一个属性挂 **`isName`**（`名称`）标签（如单据编号字段同时挂 `isCode` + `isName`），否则报错「所选实体缺少名称属性」；
+   - 在 `页面建模 -> 参照` 新建 **`表参照`**（参照编码不可与现有表单编码重名），引用方 `refType` 填 `developplatform.<参照编码>`（开启 `withAuth` 权限控制）。
+3. **常用官方标签 / 术语 ID**（`POST /iuap-metadata-base/metadata-designer/simplemetadataref/term/search`，`clientParam: {type: "PROPERTY"}`）：
+   - `isCode`（编码）：`1884267247279538212`
+   - `isName`（名称）：`1884267247279538213`
+   - `doc`（是否可被引用）：`1884267247279538214`
+   - `data_auth`（数据权限管控）：`1884267247279538183`
+   - `MasterData`（档案数据）：`1884267247279538223`
+4. **对象建模接口易错参数**：
+   - `BigText`（大文本）的 `dataType.id` 为 **`1654108711707213827`**（易与相邻类型 ID 混淆）；
+   - 整数字段 `biztype` 必须为 **`"int"`**（不是 `"integer"`），新增字段传 `dataType: {}`；
+   - 数值小数位键名为 **`"precise"`**（不是 `"precision"` / `"scale"`）；
+   - `deployEntryTree` 接口**仅发布传入的单个实体 ID**，主子实体必须对每个子实体 ID 也单独调用发布，否则子实体会停留在 `DRAFT` / `UPDATE`。
+5. **整数字段千分位逗号真凶（必查）**：
+   - 仅设置 `subuitype: "int"`、`iNumPoint: 0`、`bSplit: false` **仍会显示千分位逗号**（如 `1,234`）。
+   - 控制「显示千分位」开关（`design|InputBool|thousands|Switch`）的实际 JSON 属性为 **`"thousands": false`**；详情页与列表页两侧都必须写入 `thousands: false` 并置 `UI#hasChange = true` 后保存，保存后再于预览页输入 `1234` 失焦复核。
+6. **存量已发布表单保护与设计器同步**：
+   - 调用 `POST /iuap-yonbuilder-designer/appbuilding/form/add` 建表单前，务必先调 `POST /iuap-yonbuilder-designer/appbuilding/v2/form/pageQueryForm` 检查是否已有已发布表单，避免重复建菜单。
+   - 修改存量页面时，可先通过 `window.ydf.scene.mdfTreeOps.updateTreeData({ tplTree: plainClone, onlyCache: true })` 同步节点（注意 `UI#hasChange = true`、`viewNoSave = true`、`noSaveFlag = 1`），再点击顶部 `保存` 按钮触发正常加密保存接口。
+   - MDF 页面节点中枚举字段的 `cEnumType` 填**短编码**（如 `SOP_LX_C`），而非完整 URI。
+   - 设计器 SPA 会忽略纯 hash 切换的 `Page.navigate`，切换页面前需先导航至 `about:blank`；自动化预览脚本在向表单输入测试值后跳转页面前需先置 `window.onbeforeunload = null`，防止原生离开确认框阻塞导航。
