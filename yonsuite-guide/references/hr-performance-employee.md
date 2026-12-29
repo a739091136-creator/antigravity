@@ -100,3 +100,30 @@
 5. **配置页面选不到考核对象类型**：`考核对象类型` 预置 4 条默认**停用**，需先启用并点 `授权`。
 6. **流程找不到 `主管` 或审核人**：`BMZG` 主管取自**员工信息最新任职上维护的主管字段**（非部门负责人 `BMFZR`）；审核单元角色 `SHDY*` 取自 `结果审核单元` 绑定的组织/部门。
 7. **跨环境迁移配置**：多数规则、流程、模板、指标库右上角均带 **`加入迁移清单`**（沙箱迁移工具），无需手工重配。
+
+---
+
+## 六、V2 员工绩效模板与考核期间 API / 批量配置踩坑要点
+
+> 仅记录通用接口机制与前端源码核验结论；所有 `/yonbip-hr-pmcore/*` 同源请求均须带请求头 `Domain-Key: yonbip-hr-pmcore`。
+
+1. **`评估` 区域（`parttype=5`）必须两阶段创建**：
+   - 直接对 `billnum=hrpm_pmtemplate_appraise_part` 调用 `POST /bill/save`（`_status: "Insert"`）会报 `Index 0 out of bounds for length 0`。
+   - **正确顺序**：① 先用 `billnum=hrpm_template_part_add_card` 执行 `Insert`（传 `templateid`, `parttype: 5`, `billnum: "hrpm_pmtemplate_appraise_part"`, `parttypename: "评估"`, `name: "评估"`, `weight: 100`, `dispSeq: 4`）；② 再 `GET /bill/detail?billnum=hrpm_pmtemplate_appraise_part&id=<partId>&pageDetail=true` 读取后，用 `billnum=hrpm_pmtemplate_appraise_part`（`_status: "Update"`）更新 `scoreway`、`subScoreway`、`indiweightType` 与 `uiTemplateList`。
+2. **`uiTemplateList` 必须保留流程步骤原始 `id` 与 `type`**：
+   - 从 `GET /template/queryFlowStepsByTemplateId?id=<templateId>` 获取 `flowSteps` 后，构造 `uiTemplateList` 时需保留原对象的 `id` / `type` / `showOrder` 字段（`type="20"` 对应 `uiTemplateType: 1, 3`；`type="30"/"40"/"100"` 对应 `uiTemplateType: 6`），**不要**擅自改名为 `stepid`/`stepType`，否则后端解析 `Long` 会报 `Cannot parse null string`。
+3. **模板固定指标绑定与启用链路**：
+   - 新建指标模板：`GET /pmcore/indiset/addIndiSet?templateid=<tplId>&indisetname=<encodeURIComponent(name)>&sortNum=1`（会自动克隆 `评估` 区块）。
+   - 读取 `indisetId` 与 `blockId`：`GET /bill/detail?billnum=hrpm_pmtemplate_indiset&id=<tplId>`。
+   - 读取并批量保存指标：`GET` + `POST /bill/save`（`billnum=hrpm_pmtemplate_indi_web_filling`）。**权重尺度差异**：`hrpm_pmtemplate_indi_web_filling` 的 `indiWeight` 传百分数（如 `18`，合计 `100`）；回读 `hrpm_pmtemplate_indiset` 时存储为小数（如 `0.18`，合计 `1`）；同一单层 `评估` 区块内支持逐行绑定不同 `indiScoreruleid`（如常规百分制与超额百分制混用）。
+   - 启用模板：`POST /pmcore/indiset/updateTemplateStatus`，请求体 `{id: "<tplId>", enablestate: "1"}`。
+4. **模板绑定的流程快照（`phasedFlowDefCopyId`）刷新**：
+   - 流程被任一模板引用后，系统会复用创建当时的不可变流程副本；若后续给流程增删了步骤，需先删除引用旧副本的草稿模板，对流程执行停用 → `_status: "Update"` 保存 → 重新启用，新建模板才会拿到包含最新步骤的副本。
+5. **指标分类名称全局唯一 & 查询接口**：
+   - 员工绩效指标分类名称在租户内校验全局唯一（重复报 `分类名称重复`），按对象/部门拆分时建议加前缀区分；读取完整分类树使用 `POST /bill/querytree?serviceCode=HRPM-MDD0150`（`billnum=hrpm_indi_class_list`），而非 `/bill/list`。
+6. **考核期间（`HRPM-MDD0110`）字段与自然月限制**：
+   - `POST /bill/save`（`billnum=hrpm_period_category`）中 `year`、`periodtype`、`enable` 须传**字符串**（如 `"2027"`, `"3"`, `"1"`），传整数会报 `Integer cannot be cast to String`。
+   - `periodtype="3"`（月度）时，后端会强制按自然月（`1日~月底`）生成起止日期，忽略自定义核算周期起止日（如 `21日~次月20日`）。
+7. **流程 `结果审核` 与 `结果确认`（`isappeal`）特性**：
+   - V2 流程中的 `结果审核`（`type="30"`）不内联审批角色，转交 `结果审核单元` 处理；
+   - `结果确认`（`type="40"`）若通过接口开启 `isappeal=1`，后端强校验申诉各轮次名称与执行人类别不能为空，未配置申诉轮次时需保持 `isappeal=0` 并在页面按需补充开启。
