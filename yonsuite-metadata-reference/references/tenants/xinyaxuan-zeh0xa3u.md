@@ -91,3 +91,6 @@
   - **校验调整**：按用户要求移除 `validateApportionItems`（因差旅报销单费用项目均为差旅费，不再强校验 `expapportions.pk_busimemo` 非空；`通用报销单` `e5cf` 不变）；保留空单拦截（`validateNonEmptyTravelBill`）与进项税一致性校验（`validateTaxConsistency`）。
   - **结算信息三重修复**：① `multiplebank` `beforeBrowse` 对员工行（`igathertype == 0`）改写 `args.billnum = 'znbzbx_settlementalter'` 并按行/表体报销人 `staff_id` 过滤，彻底解决审批人无 `代理委托` 时只能选本人银行账户的问题；② 编辑态解锁 `vbankdocname`（`readOnly: false`）支持直接参照修改开户行并回填联行号；③ `afterEdit` 对开户行为空的员工行自动调 `/yonbip-fi-expsrbsm/bill/getDefaultBankAccountInfo` 同步员工档案最新开户行与联行号。
   - **实单零脏数据验收**：在 `TERD2612180001`（徐亮，`2700367281817387016`）强刷后点 `编辑`，自动带出 `招商银行成都分行玉双路支行`（`2699779463979728901`）与联行号 `308651020066`，`银行账户` 参照精准返回徐亮账户、`开户行名称` 参照可正常弹窗修改，运行态 JS 已核验 `hasValidateApportionItems=false`，全程 0 次单据保存。
+- [x] 2026-12-30 差旅费报销单连续出差补助防重配置（方案一落地并回查确认）：
+  - **`差旅报销规则`（`znbzbx_travelexprule`）**：将 `四川新雅轩食品有限公司`（`CLgz`，ID `2682611345847746569`）与 `企业账号级`（`001`，ID `2659540173089406989`）的智能算法开关 `多行程日期重叠时，扣减前一段返程行补贴`（`isDeductWelfare`）均改为 `true`（`是`）并回查确认。
+  - **`稽核规则` & `交易类型-稽核规则`**：将预置主规则 `9938`（`9938_YXTRAVEL050503` `同一日期段不得重复报销`）的参数 `ruleparams` 设为 `"1"`（仅校验不同单据、不校验同一张单据，避免误报同单多行程），并在 `交易类型-稽核规则`（企业账号级 `666666`）为 `差旅费报销单`（`bustype=2084943754465536`）新增绑定 `9938`（ID `2709404709030985736`，`icontrolprop=1` 柔性提示，`vsourceaction=save` 保存时触发，已启用）。
