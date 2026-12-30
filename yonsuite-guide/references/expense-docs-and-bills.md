@@ -47,6 +47,14 @@
 > - **差旅费报销单特有坑点 2（`blnDeletable: 0` 跨子表 `businessProperty`）**：预置差旅审批模板的进项税分录行可能多出 5 条 `blnDeletable: 0, blnMustInput: 0` 的业务属性（`costItemId`/`projectId`/`busiOrgId`/`busiDeptId`/`costCenterId`）指向 `expapportions.*`，整行切子表时须同步将其 `fieldValue` 清空为 `""`，否则触发跨子表保存拦截。
 > - 注意配套防借贷不平校验：`表头/费用分摊可抵扣税额合计 == 账单明细可抵扣税额合计`（差旅仅汇总个人报销发票，常见差异：月结尾差、漏关联专票、无票手填税额）。
 
+> **报销单审批中编辑「结算信息」无法改员工开户行 / 银行账户参照只能选本人（已验证根因与解法）**：
+> - **根因 1（`开户行名称` 灰显只读）**：UI 模板中 `expsettleinfos.vbankdocname`（`ucfbasedoc.bd_bankdotref`）本为 `bCanModify: true`，但标准前端（`webpackChunkznbz_front_3_0` 模块 `32706`）在 `igathertype == 0`（员工）时硬编码 `setCellStates` 将 `vbankaccount`/`vbankaccname`/`pk_banktype`/`vbanktypename`/`pk_bankdoc`/`vbankdocname` 等设为 `readOnly: true`（仅 `igathertype == 3` 散户放开）。
+> - **根因 2（`银行账户` 参照只能选当前登录人，选不到报销人）**：`expsettleinfos.multiplebank` 调 `POST /yonbip-fi-expsrbsm/bill/ref/getRefData`（`refCode: "bd_staff_bankacct_ref"`）时，当 `billnum` 为 `znbzbx_travelexpbill` 等报销单，后端强制按「当前登录人 + `代理委托`（`znbzbx_proxyconsignlist`）被代理范围」过滤 `staff_id`，无视单据报销人 `pk_handlepsn`；但若 `billnum` 改为 `znbzbx_settlementalter`（结算信息变更单）并显式传 `staff_id eq <报销人ID>`，后端会精准返回该报销人的启用银行账户。
+> - **标准解法（YonBuilder 前端脚本，零副作用、无需给审批人开全公司代理委托）**：
+>   1. 监听 `expsettleinfos.getEditRowModel().get('multiplebank').on('beforeBrowse', fn)`（须 `setTimeout` 延迟注册以排在标准 `initBodyFieldRef` 之后）：当 `igathertype == 0` 时设 `args.billnum = 'znbzbx_settlementalter'` 并 `setFilter` 严格限定 `staff_id eq/in <报销人ID>` + `enable=1` + `dr=0`；选完自动触发原生 `afterReferOkClick` → `POST /yonbip-fi-expsrbsm/bill/getDefaultBankAccountInfo` 带出最新开户行与联行号。
+>   2. 在 `afterEdit` / `afterLoadData` / `afterCellValueChange`（仅 `mode === 'edit' || mode === 'add'`，不可用 `!params.readOnly`，审批中编辑时 `params.readOnly` 仍为 `true`）延迟调用 `gm.setCellState(i, 'vbankdocname', 'readOnly', false)` 解锁员工行开户行直接参照修改，并在 `vbankdocname` 的 `afterReferOkClick` 同步 `showoppositebanklineno`。
+>   3. 进入 `afterEdit` 时，对 `igathertype == 0` 且 `vbankdocname` 为空的行自动调用 `POST /yonbip-fi-expsrbsm/bill/getDefaultBankAccountInfo`（传 `pk_handlepsnbanks` / `pk_handlepsns`），核对账号一致后自动补齐 `pk_bankdoc`/`vbankdocname`/`showoppositebanklineno`。
+
 ### 2. `差旅费报销单` 重点机制
 
 1. **表体行可手工编辑 vs 系统只读字段**：
