@@ -393,19 +393,37 @@ class YSCaptureSession:
                 except Exception:
                     pass
 
-    def _enable_session(self, session_id: str, target_type: str, target_id: Optional[str] = None) -> None:
+    def _resume_if_waiting(self, session_id: str) -> None:
+        try:
+            self.client.call("Runtime.runIfWaitingForDebugger", {}, session_id=session_id, timeout=3.0)
+        except Exception:
+            pass
+
+    def _enable_session(
+        self,
+        session_id: str,
+        target_type: str,
+        target_id: Optional[str] = None,
+        waiting_for_debugger: bool = False,
+    ) -> None:
         if target_type not in ("page", "iframe"):
+            if waiting_for_debugger:
+                self._resume_if_waiting(session_id)
             return
         with self._sessions_lock:
-            if session_id in self._enabled_sessions:
-                return
-            if target_id and target_id in self._enabled_targets:
-                return
-            self._enabled_sessions.add(session_id)
-            if target_id:
-                self._enabled_targets.add(target_id)
-            if target_type == "page":
-                self._page_sessions.append(session_id)
+            if session_id in self._enabled_sessions or (target_id and target_id in self._enabled_targets):
+                already = True
+            else:
+                already = False
+                self._enabled_sessions.add(session_id)
+                if target_id:
+                    self._enabled_targets.add(target_id)
+                if target_type == "page":
+                    self._page_sessions.append(session_id)
+
+        if already:
+            self._resume_if_waiting(session_id)
+            return
 
         try:
             self.client.call(
@@ -431,14 +449,18 @@ class YSCaptureSession:
         except Exception:
             pass
 
+        # Always resume newly attached popups/OOPIFs (Chrome may pause window.open popups even with waitForDebuggerOnStart=False)
+        self._resume_if_waiting(session_id)
+
     def _on_cdp_event(self, method: str, params: Dict[str, Any], session_id: Optional[str]) -> None:
         if method == "Target.attachedToTarget":
             sid = params.get("sessionId")
             tinfo = params.get("targetInfo") or {}
             ttype = tinfo.get("type", "")
             tid = tinfo.get("targetId")
-            if sid and ttype in ("page", "iframe"):
-                self._work_queue.put(("attach", sid, ttype, tid))
+            waiting = bool(params.get("waitingForDebugger"))
+            if sid and (ttype in ("page", "iframe") or waiting):
+                self._work_queue.put(("attach", sid, ttype, tid, waiting))
             return
 
         if method == "Network.requestWillBeSent":
@@ -503,8 +525,8 @@ class YSCaptureSession:
                 break
             kind = item[0]
             if kind == "attach":
-                _, sid, ttype, tid = item
-                self._enable_session(sid, ttype, target_id=tid)
+                _, sid, ttype, tid, waiting = item
+                self._enable_session(sid, ttype, target_id=tid, waiting_for_debugger=waiting)
             elif kind == "finish":
                 _, sid, req_id, entry = item
                 self._handle_finished_request(sid, req_id, entry)

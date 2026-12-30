@@ -114,6 +114,8 @@ python "C:\Users\32710\.gemini\config\skills\yonsuite-cdp-capture\scripts\export
 
 ## 故障排查与自检
 - **未抓到 iframe 请求**：确认不是用内置浏览器打开的页面，而是在脚本启动（或附着）的 `--remote-debugging-port` Chrome 窗口中操作；脚本已通过 `Target.setAutoAttach` 自动捕获嵌套 iframe。
+- **`window.open` 新弹窗白屏/卡死原页面**：Chrome 对同进程 `window.open` 弹窗自动附着后可能暂停执行直到收到 `Runtime.runIfWaitingForDebugger`；`capture_ys.py` 已在每次 `_enable_session` 末尾自动调用 `Runtime.runIfWaitingForDebugger` 恢复执行（同时避免启用 `Runtime.enable` 触发部分站点的反调试冻结）。
+- **多站并行抓包隔离**：若 `9222` 端口已用于 YonSuite 抓包，抓取其他网站时请使用 `--port 9223 --all-domains --profile-dir <独立目录> --out-dir <独立输出目录>` 彻底隔离，避免端口冲突或 Cookie 混用。
 - **端口未响应**：检查是否已有旧调试实例占用了 9222，或改用 `--port 9223`。
 - **运行端到端自检**：
   ```powershell
