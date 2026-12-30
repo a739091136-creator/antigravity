@@ -105,3 +105,16 @@
   - **清理完成**：`BK000031`（30→28 行、`f4` 银行 20 行）、`BK000320`（27→25 行）、`BK000321`（12→10 行、`f4` 银行 2 行）、`BK000329`（29→27 行）均已删除第 2/3 行与 `是否统收统支` 列（无脏值残留、`cashRow` 全部保留 `现金收付款=>1001`）；`fiaai024` 删除 4 条应收/应付 `T_30029` 关联（`sucessCount:4`）；`fiaai023` 已删除自定义影响因素 `是否统收统支`（`2262605007906930689`）。
   - **补加关联与终验**：`fiaai024` 为 `资金付款-审批通过`（`1461105714756321286`）新增 `结算方式`（`1443778416509714500` → `cmp.fundpayment.FundPayment_b@settlemode`，ID `2709430332823175187`，现共 10 项）。单笔重推 `FDP20261217000617`（`FWL`+`现金收付款`，`taskId: 2709431552570294274`）后，已从第 5 行 `[1020204504500]` 顺利推进至第 1 行 `[1020201509500]`（`22410303` 供应商为空），实证第 5 行 `1001 库存现金` 修复生效。
   - **额外排查缺口**：已审批 `FDP202612*`（76 张）中，40 行 `费用项目` 为空；另有 4 个已选费用项目在 `BK000324` 均未映射（`F1022:市场费用`、`FK022:其他`、`F1002:销售运输`、`F1008:销售其他运输费`），均存在兜底错入 `660213` 风险。
+- [x] 2026-12-30 `资金付款单`（`ficmp0026` / `cmp_fundpayment`）移动端可行性与最小 OpenAPI 契约验证（全程零脏数据，测试单与临时授权均已清除）：
+  - **原厂移动端限制**：`ficmp0026` 配置 `phoneStatus=false`、`nativeMobileStatus=false`、`ykjId=0`；`CM` 扩展应用仅支持「扩展原厂页面」无新建移动表单入口；预置移动模板 `2261841835164434444`（`terminalType=3`）仅为审批只读页且影像组件报 `Module "./SscImgMdf" does not exist in container.`；无 `iuap-yonbuilder-businessflow` 下推规则。可行路径为「自建应用原生生成 `MobileList` + `MobileArchive` + 调 OpenAPI 推单」。
+  - **实测 OpenAPI 契约（`/iuap-api-gateway`，`selfAppAuth` 未发布自建应用也可签发 `access_token`）**：
+    - `POST /yonbip/fi/fundpayment/save`：顶层包裹 `{ "data": { ... } }`；表头/表体参照必传编码字段（`accentity_code`、`accentityRaw_code`、`org_code`、`tradetype_code`、`currency_code`、`natCurrency_code`、`exchangeRateType_code`、`quickType_code`、`expenseitem_code`、`settlemode_code`［银行转账=`system_0001`］）；必传 `resubmitCheckKey`（≤32 位，如 32 位 hex UUID）与 `FundPayment_b[0].settlestatus=1`；`oppositebankaddr` 强校验 `银行网点` 档案并自动回填 `oppositebankaddrid`/`oppositebanklineno`/`oppositebankType`；服务端自动计算 `signature`。
+    - **自定义特征字段实证 100% 落库**：`characterDef`（`T_40007` 付款申请人员、`HTZJE`、`LJYZFJE`、`OALC`）与 `characterDefb`（`bz` 行备注）经 OpenAPI 与 PC `bill/detail` 双向回查一致。
+    - **创建人限制**：OpenAPI `/save` 将 `creator` 固定写为 `默认用户`（`userId: null`），若走原厂审批流（`/submit`）会导致按发起人路由失真。
+    - `POST /yonbip/ctm/commonapi/submit`：入参契约为 `{ "data": { "id": "<billId>" } }`（空传报 `[data]` 必填，传数组报 `getJSONObject is null`）。
+    - `POST /yonbip/fi/fundpayment/delete`：入参契约为 `{ "data": [{ "id": "<billId>" }] }`（对象数组，单对象会报 `999-999-000002`）。
+  - **附件上传契约限制（`iuap-apcom-file`）**：
+    - `资金付款单` 原厂附件组为 `objectName/businessType="yonbip-fi-ctmcmp"`、`code="ctm-cmp.cmp_fundpayment"`，分组含 `defGroup_Invoice`（发票）、`defGroup_Circle`（回单）、`defGroup_Attchment`（文件）；PC 端通过 `/iuap-apcom-file/rest/fe/file/businessFileCount` 与 `groupFiles` 读取。
+    - OpenAPI `POST /yonbip/uspace/iuap-apcom-file/rest/v1/file`：`businessType`/`businessId`/`groupId` 须放 URL Query、文件字段名须为复数 **`files`**；未绑定用户的 `selfAppAuth` 应用必报 **`[1090003500084] 开放平台接口使用需要绑定用户`**（即使显式传入 `yhtUserId`/`userId` 亦无法绕过）。
+    - 同源浏览器直调 `POST /iuap-apcom-file/rest/v1/file`（`FormData`）返回 `HTTP 415`（需使用平台前端上传 SDK/接口或先给 OpenAPI 应用完成用户绑定）。
+    - 另：`PAY` 替代参考——应付管理 `付款申请单`（`eap_bill_payment_apply`）原生已支持移动端（`phoneStatus=true`、`ykjId=2814`）。
