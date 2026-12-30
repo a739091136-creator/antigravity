@@ -112,8 +112,8 @@
 - **业务口径（2026-12-28 上线）**：计划订单 / 生产订单 / 产品入库**不限审核状态**；状态优先级 `已入库 > 已开工 > 已下工单 > 已跑计划 > ''`；`生产入库数量` 汇总产品入库明细主数量 **`qty`**（无下游显示 `0`）。
 - **后端 API 脚本**：`SCMSA.backDesignerFunction.getOrderProdStatus`（`id=2707251726593294348`，**`V2`** 已启用，智能诊断 6/6 通过）。
 - **前端脚本**：
-  - 列表（PC + 移动端共用）：`voucher_orderlist_invokeFeScript_a4de`（**`V6`** 已启用）；PC 仅在 `表头＋明细` 模式赋值（`表头` 留空）。
-  - 详情（PC/移动端共用，第 1 段 IIFE 查报价单 `getLatestQuotePrice`，2026-12-30 新增「报价表查无且行价为空/0，或报价单价=0」时 `warning` 提示 `该物料不在报价表中，请先进行报价！` 并带 2.5s 按行防重；第 2 段 IIFE 为生产状态/入库数量）：`voucher_order_invokeFeScript_b73e`（**`V9`** / `4G5psu9Id` 已启用）；原厂主脚本 `1768282018307_2446633265479024644` 保持 **`V166`** 未动。
+  - 列表（PC + 移动端共用）：`voucher_orderlist_invokeFeScript_a4de`（**`V7`** 已启用）；PC 仅在 `表头＋明细` 模式赋值（`表头` 留空）。
+  - 详情（PC/移动端共用，第 1 段 IIFE 查报价单 `getLatestQuotePrice`，2026-12-30 新增「报价表查无且行价为空/0，或报价单价=0」时 `warning` 提示 `该物料不在报价表中，请先进行报价！` 并带 2.5s 按行防重；第 2 段 IIFE 为生产状态/入库数量）：`voucher_order_invokeFeScript_b73e`（**`V10`** 已启用）；原厂主脚本 `1768282018307_2446633265479024644` 保持未动。
 - **涉及模板与字段映射**：
   - PC 列表 `订单信息列表显示模板`（`2684781540019273732`）：复用 `item2143hh`（`生产状态`）、`item1463wh`（`生产入库数量`）。
   - 移动列表 `移动销售列表模板`（`2684781540019273733`）：按单视图 `item2630ib`/`dctl1798365868502_118`（状态）、`item2310jb`/`dctl1798365824302_108`（数量）；按料视图 `item2968xb`/`dctl1798365925638_130`（状态）、`item3002oh`/`dctl1798365996142_140`（数量）。
@@ -142,8 +142,8 @@
   - 采购订单：`ctTplCode`/`ctTplName`/`waitingSignFileId`、`purchaseOrderDefineCharacter.{SFXYJSPS, SFXYZLPS}`
   - 采购到货：`arrivalOrdersDefineCharacter.{YFWL, JCJG}`（暂缺门尼检测值/检测报告/供应商批次）
 - **关键扩展脚本清单（`PU` 4 个 / `ycSouringInquiry`）**：
-  - `PU`：`st_purchaseorder_invokeFeScript`(V7, 进口订单前端)、`pu_applyorder_invokeFeScript_0e7d`(V3, `80` 费用类 `LZLX` 赋值/禁混单)、`pu_applyorder_match_approver`(V18, `id=2704526990753398805`, 查 `WLFLSPDZ` 回写表头 `JHGKBM`/`CGZXBM`/`CGZY`)、`getWarehouseClerkByReceiveOrg`(V4, 工作流变量脚本)
-  - `ycSouringInquiry`：`ycibuyoffer_invokeFeScript_cf95`(V2, 屏蔽 `priceModel` 账期项 `3/5/6`)、`getSingleSourceFinanceApprover`(v4)、`getSingleSourceGmApprover`(v2, 子公司返回子公司总经理)
+  - `PU`：`st_purchaseorder_invokeFeScript`(V7, 进口订单前端)、`pu_applyorder_invokeFeScript_0e7d`(V4, `80` 费用类 `LZLX` 赋值/禁混单)、`pu_applyorder_match_approver`(V18, `id=2704526990753398805`, 查 `WLFLSPDZ` 回写表头 `JHGKBM`/`CGZXBM`/`CGZY`)、`getWarehouseClerkByReceiveOrg`(V4, 工作流变量脚本)
+  - `ycSouringInquiry`：`ycibuyoffer_invokeFeScript_cf95`(V3, 屏蔽 `priceModel` 账期项 `3/5/6`)、`getSingleSourceFinanceApprover`(v4)、`getSingleSourceGmApprover`(v2, 子公司返回子公司总经理)
 - **其他重要实测现状（含 `/browser` 界面复核）**：
   - `ycVendorSetting` 第 3 步已启用 `02 A类`~`06 E类` 5 套资质方案（绑 `9801 A`~`9805 E`、`包含下级=否`、仅正式组织）；第 2 步 `受理权限设置` 为 0 条；`供应商合作关系`/`考评模板管理` 为 0 条。
   - `uit_inttraderulelist=0`、`内部交易参数`（`调入方生成批次号=不支持`、`开税票后过财务账=否`、`取客户档案维度=内部组织`）、正式 `GM` 自有仓=0、`GZTMSG020` 无自定义出库短信模板。
@@ -179,7 +179,7 @@
 - **自定义特征字段映射（⚠️ 注意命名易混淆点）**：
   - 表头 `quoteDefineCharacter`：`MYSY`（贸易术语d，参照 `ucfbasedoc.mysy`：`CIF=2709603221172649984` / `FOB=2709603169641431044` / `DDP=2709603478873309193`）、`yfd`（运费（原币））、`bfd`（保费（原币））。
   - 表体 `childs.quoteDefineCharacter`：`FOBCost`（FOB单价（原币））、**`mxyfd`（保费分摊（原币），非运费！）**、**`mxyfdg`（每个保费分摊（原币））**、`mxyunfd`（运费分摊（原币））、`mxyunfdg`（每个运费分摊（原币））、`ybfsum`（运保费合计（原币））。
-- **前端脚本**：`quote_salesquotation_invokeFeScript_994a`（`id=2709641558074851335`，**`V3`** 已启用，0 语法警告/报错）：
+- **前端脚本**：`quote_salesquotation_invokeFeScript_994a`（`id=2709641558074851335`，**`V4`** 已启用，0 语法警告/报错）：
   - 仅在 `add` / `edit` 态执行（`browse` 态守卫不改动历史单据）；
   - 仅当 `贸易术语 = CIF` 时按总数量比例计算 6 个字段（保留 2 位小数），非 `CIF` 时自动清空为 `null`；
   - 监听表头 `MYSY`/`yfd`/`bfd`、表体 `qty`/`subQty`/`priceQty`/`oriTaxUnitPrice` 等变更及增删行事件，并结合 `afterCheck` + `450ms/1000ms` 幂等兜底防止 `/bill/check` 异步回写编辑行，同时在 `beforeSave` 兜底对齐提交载荷。
