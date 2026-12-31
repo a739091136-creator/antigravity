@@ -119,6 +119,14 @@
     - OpenAPI `POST /yonbip/uspace/iuap-apcom-file/rest/v1/file`：`businessType`/`businessId`/`groupId` 须放 URL Query、文件字段名须为复数 **`files`**；未绑定用户的 `selfAppAuth` 应用必报 **`[1090003500084] 开放平台接口使用需要绑定用户`**（即使显式传入 `yhtUserId`/`userId` 亦无法绕过）。
     - 同源浏览器直调 `POST /iuap-apcom-file/rest/v1/file`（`FormData`）返回 `HTTP 415`（需使用平台前端上传 SDK/接口或先给 OpenAPI 应用完成用户绑定）。
     - 另：`PAY` 替代参考——应付管理 `付款申请单`（`eap_bill_payment_apply`）原生已支持移动端（`phoneStatus=true`、`ykjId=2814`）。
+- [x] 2026-12-31 `资金费控移动端`（`AT259C2ED6539C001C`，已绑定用户 `简嘉伟`）附件 OpenAPI 端到端实测通过（零脏数据，测试文件与哨兵单均已删除）：
+  - **绑定用户双收益实证**：① `/yonbip/fi/fundpayment/save` 创建人不再是 `默认用户`，正确记录为绑定用户 `简嘉伟`（`creatorId=2616462029077615649`）；② 彻底解除 `1090003500084`，`POST /yonbip/uspace/iuap-apcom-file/rest/v1/file`（Query：`businessType=yonbip-fi-ctmcmp&businessId=<billId>&groupId=defGroup_Attchment`，multipart 复数字段 `files`）返回 `HTTP 200` / `code="200"`，并**在原厂 `资金付款单 -> 附件集` 实时显示 `附件 (1)`、所属分组 `文件`、上传者 `简嘉伟`**。
+  - **安全注意**：OpenAPI 上传返回的 `filePath` 位于公共桶 `iuap-apcom-file-public`（不同于 PC 前端直传的私有签名桶 `iuap-apcom-file-private`），涉及敏感票据/合同时需留意或向用友核实是否支持私有桶参数。
+  - **其他附件接口契约**：
+    - 删除 `POST /yonbip/uspace/iuap-apcom-file/rest/v1/file/delete`：Query 必传 `businessType`、`businessId`、**`fid`**（非 `fileId`），返回 `{"code":"200","data":{"success":1}}`。
+    - 绑定 `POST /yonbip/uspace/fileBinding`：本公有云租户两次探测均报 `[539000264] 服务器未知异常`（不可用于跨单绑定，移动端附件推单须**拉取文件流后重传 `/rest/v1/file`**）。
+    - 下载 `GET /yonbip/uspace/iuap-apcom-file/rest/v1/openapi/{businessType}/{fileId}/queryFile`：单独校验 `token` Query 参数，且传入 `selfAppAuth` 的 `access_token` 时报 `authentication failed ... with types [KEY_SECRET_TOKEN]`（需另行核实该接口的 `KEY_SECRET_TOKEN` 鉴权方式，或直接通过上传返回/PC `groupFiles` 获取文件 URL）。
+  - **应用当前最终授权（共 8 项）**：用户原有的 5 项 `资金付款单` 接口（`单个保存`/`详情查询`/`列表查询`/`提交`/`撤回`）+ 3 项文件接口（`文件上传`/`获取文件下载地址`/`文件删除`）；测试用 `资金付款单删除` 与 `混合云-绑定文件业务关系` 已移除。
 - [x] 2026-12-31 `物料申请单`（`pc_productapply`）审批节点「业务属性」始终不可编辑修复（`GZTBDM` 前端脚本 `pc_productapply_invokeFeScript_3bc0`，ID `2675316988129050634`，升级至 `V14` / 版本 `4G6lKDm2I`）：
   - **根因**：审批流字段权限接口 `/iuap-apcom-workflownew/approve-component/api/v1/activity/authority/pc_productapply_<id>/` 返回的 458 个 `mainTable` 字段仅包含 4 个拆分布尔项（`applyProductId.productDetail.businessAttributePurchase`/`Sale`/`SelfCreate`/`OutSourcing`），缺少组合控件字段 `applyProductId.productDetail.businessAttribute`（对比 `saleChannel` 两者皆有）；导致 `cb.utils.processWorkflow` 将子视图 `pc_product` 的 `detail!businessAttribute` 设为 `bCanModify=false, disabled=true`，且 `BaseModel.setDisabled(false)` 在 `bCanModify===false` 时会强制置回 `disabled=true`。
   - **修复与实单验收**：保留既有 `afterSave`/`afterSubmit`/`afterDelete`/`afterAbandon` 逻辑，追加 ES5 IIFE 按上述 4 个官方字段权限合成 `detail!businessAttribute` 权限补写回 `mainTable`，同步恢复 `subViewModel` 中 `detail!businessAttribute` 的 `bCanModify`/`disabled`/`readOnly`（浏览态保持只读，未授权节点保持锁定，部分授权按 `dataSource` 单项置灰）。在 `物料申请单2612310032`（`2709967169356562437`）强刷复测通过：浏览态只读、编辑态 4 项均亮红可点、勾选 `自制` 实时联动解锁 `是否直接生产`、取消退出全程 0 次单据保存。
