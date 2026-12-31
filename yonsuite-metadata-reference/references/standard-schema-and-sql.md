@@ -161,3 +161,26 @@ AND (
 - **后端调语义模型**：`ObjectStore.openLinker('POST', ObjectStore.env().url + '/iuap-api-gateway/yonbip/CPC/semantic/v1/query', appCode, body)`（优先 `CPC` 网关避免 `sjzt` 未授权；**新建自建应用必须先在 `集成配置 -> API授权 -> 添加` 勾选 `语义模型-取数接口 V2`，否则报 `310037 API未被授权`**）
 - **后端查标准实体 YonQL**：`ObjectStore.queryByYonQL(sql, '<domain>')`（如 `'productcenter'`、`'production_order'`）
 - **YonBuilder 动态物理表与 SQL 防坑**：自建对象物理表落在 `iuap_yonbuilder_dynamic_ds`（`${context('mdd_schema.developplatform')}`），字段存为类型槽位（`int_0`/`fidstr_0`/`bigint_0`/`string_0`/`decimal_0`），子表外键为 `foreign_key_varchar`；在 Intelliv 语义模型「标准SQL」模式中**不可写 `SELECT *` 或 `--` / `/* */` 注释**，19 位 BIGINT ID 传给 JS 后端前务必 `CAST(... AS CHAR)` 防精度丢失。
+
+---
+
+## 4. Intelliv 语义模型 SQL 调优、无损测速与脚本 IDE 实操速查
+
+### 4.1 语义模型只读测速与保存要点（CDP / 同源 API）
+- **SQL 源码编码**：`/iuap-data-common/semantic/model/get/<modelId>?source=INTELLIV_WEB` 返回的 `data.model.tables[i].sql` 采用 **`#0` + Base64（UTF-8）** 编码。
+- **只读测速与逐行对账（零线上修改）**：`POST /iuap-data-common/semantic/model/exec?isAjax=1&start=1&pageSize=5000&systenant=U8C3&locale=zh_CN&listType=DIRSEMANTIC&` **可直接接受明文 JSON 请求体**（`{ model, obj, info, ts, funFilter }`，无需前端的 `Datas` gzip + `xsrfIntellivSplit` 封装），可在不改动线上模型的情况下逐分支测速、跑 `information_schema` 探测及与原结果逐行对账。
+- **设计器保存权限坑（`012-501-130192`）**：直接通过 URL 打开 `#/semantic/query/edit/<modelId>` 时，若缺少 `&serviceCode=intellivworkbenchplatform-28`，点击保存会触发 `/semantic/model/save` 报 `对不起,您无权访问该请求`；补齐该 query 参数即可正常保存。编辑 SQL 脚本时底层为 **CodeMirror 6**，可通过 `.cm-content.cmView.view.dispatch({ changes: { from: 0, to: len, insert: sql } })` 无损写入后点「执行 → 确认并返回 → 保存」。
+
+### 4.2 `TP查询仓-供应链`（MySQL 8）超 30 秒语义模型调优铁律
+1. **消灭非 SARGable 日期函数与隐式类型转换**：
+   - `st_salesout`/`st_storein`/`st_storeout`/`st_storeprorecord`/`st_morphologyconversion` 的 `vouchdate` 均为 `DATE` 列，严禁 `DATE_FORMAT(r.vouchdate, '%Y-%m-%d') BETWEEN ...`（必废索引），改用 `r.ytenant_id = '${var('租户id')}' AND r.vouchdate BETWEEN '${param('start')}' AND '${param('end')}'`；
+   - `st_salesout.csrcbilltype` 为 `varchar(50)`，严禁写 `csrcbilltype = 1` / `3`（整型比对字符列触发隐式转换），改用 `r.csrcbilltype IN ('1', '3')`。
+2. **MySQL 8 多分支 `UNION ALL` 物化 CTE 复用**：
+   - 同一业务大表被 5~15 个 `UNION ALL` 分支反复扫描时，提取为 `WITH` CTE；**MySQL 8 中无 `GROUP BY`/`DISTINCT` 的 CTE 默认会被合并展开并在各分支重复执行**，必须加 `GROUP BY` 或 `DISTINCT` 强制单次物化；
+   - 对 `st_salesout + st_salesouts` 这类主子大表，先用 `SELECT STRAIGHT_JOIN ... GROUP BY r.csrcbilltype, r.vouchdate, r.iwarehouse, rs.iproductid` 预聚合到数千行，再关联物料/分类/仓库，可防止优化器从物料分类反向全表扫出库子表（实测 7 分支从 59.1s 降至 1.3s）。
+3. **嵌套 `${semantic(...)}` 无日期下推优化**：
+   - 若子语义模型内部无日期过滤而外层在 `GROUP BY` 后才做日期筛选，每次引用都会全历史扫描；应将子模型内联为 CTE 并把日期条件前置到入库明细/特征表，再反查 `po_order_product`/`po_order`/`po_order_material`（关联 `po_order_material.order_product_id` 务必补 `AND T2.ytenant_id = '${var('租户id')}'`；若原模型 `SELECT DISTINCT` 包含物料编码，须保留 `DISTINCT` 物料编码维度防止多料件口径偏差）。
+
+### 4.3 YonBuilder 脚本 IDE 与调度同步脚本加固要点
+- **脚本直达与编辑器写入**：后端脚本树列表可通过 `GET /iuap-yonbuilder-designer/extmenu/menutreeByAppId?serviceCode=ybbase&appId=<appId>&fkAppCode=<appCode>` 拉取；单个脚本 IDE 直达 URL 为 `/iuap-yonbuilder-designer/ucf-wh/designer/funcScript/func/#/functions?funcDesignerVersion=5&id=<scriptId>`；底层为 **Ace Editor**（`document.querySelector('.ace_editor').env.editor.setValue(code, -1)`），点「保存并启用」后会弹出版本确认框，需再点击弹窗内「保存」按钮并回查 `getExtFileContent` 确认版本号递增。
+- **调度同步脚本防坑**：统一用 `toBeijingDate` 避免 UTC 容器月初 `00:00~07:59` 跨月误判；对语义模型网关调用做 `code === '200'` 校验 + 自动翻页（防止单月超 `pageSize` 截断）；先确认全部拉取成功再删旧插新；切勿在正常分支 `console.error(JSON.stringify(全量结果))` 撑爆日志表。
