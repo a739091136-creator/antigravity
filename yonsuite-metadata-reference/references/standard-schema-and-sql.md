@@ -184,3 +184,28 @@ AND (
 ### 4.3 YonBuilder 脚本 IDE 与调度同步脚本加固要点
 - **脚本直达与编辑器写入**：后端脚本树列表可通过 `GET /iuap-yonbuilder-designer/extmenu/menutreeByAppId?serviceCode=ybbase&appId=<appId>&fkAppCode=<appCode>` 拉取；单个脚本 IDE 直达 URL 为 `/iuap-yonbuilder-designer/ucf-wh/designer/funcScript/func/#/functions?funcDesignerVersion=5&id=<scriptId>`；底层为 **Ace Editor**（`document.querySelector('.ace_editor').env.editor.setValue(code, -1)`），点「保存并启用」后会弹出版本确认框，需再点击弹窗内「保存」按钮并回查 `getExtFileContent` 确认版本号递增。
 - **调度同步脚本防坑**：统一用 `toBeijingDate` 避免 UTC 容器月初 `00:00~07:59` 跨月误判；对语义模型网关调用做 `code === '200'` 校验 + 自动翻页（防止单月超 `pageSize` 截断）；先确认全部拉取成功再删旧插新；切勿在正常分支 `console.error(JSON.stringify(全量结果))` 撑爆日志表。
+
+---
+
+## 九、跨租户通用运维与排错同源 API 速查（CDP 已验证）
+
+### 1. 流程监控（`XTLCJK008`）：撤回到上一处理人 & 转交待办
+基础路径：`/iuap-apcom-workflownew/ubpm-process-center-be/rest`
+- **按单据号查流程实例**：`POST /process/monitor/querySkipCount`，入参 `{"pageIndex":1,"pageSize":10,"billInstNo":"<单据号>","procInstStates":[]}`（返回 `id`/`procInstId`/`procDefId`/`businessKey`/`startTime`/`createTime`/`appSource`/`procInstState`/`currentActivity`）。
+- **已审批流程撤回到上一处理人**：`POST /process/monitor/execute/procInstWithdraw?tenantAppSource=<appSource>`，入参：
+  ```json
+  {"id":"<inst.id>","startTime":0,"procDefId":"<inst.procDefId>","procInstId":"<inst.procInstId>","businessKey":"<inst.businessKey>","comments":"<原因>","procInstEndNotCallback":false}
+  ```
+  *(⚠️ `procInstEndNotCallback` 必须为 `false`，单据状态才会同步从已审批回退为审批中。)*
+- **查流程当前活跃任务**：`POST /process/monitor/task/detail`（传 `procInstId`/`startTime`/`createTime`/`businessKey`/`id`），筛 `buttons.reassign.visible === true` 或 `endTime` 为空的任务。
+- **按姓名查目标用户 ID**：`GET /process/monitor/getUserByName?name=<姓名>&page.size=20&page=1`（取 `data.users.content[].id`）。
+- **转交活跃待办**：`POST /process/monitor/execute/task/taskTransmit?tenantAppSource=<appSource>`，入参 `{"userIds":["<targetUserId>"],"taskId":"<task.id>","procDefId":"...","executeId":"<task.executeId>","activityId":"...","activityName":"...","procInstId":"...","startTime":0,"createTime":0,"businessKey":"..."}`。
+
+### 2. 数据权限排错（参照莫名只剩几条记录时优先查）
+- **场景**：单据（如资金付款 `ficmp0026`）参照只显示寥寥几条供应商，但档案菜单 `aa_vendorlist` 能看到全量；直接调 `getRefData` 不传单据体 `data` 返回全量，传 `data` 才被过滤。
+- **10 秒定位**：`POST /iuap-apcom-auth/u8c-auth/bill/list?serviceCode=GZTACT0110&terminalType=1&locale=zh_CN`，`billnum="gztact_dataPermissionUserReport"`、`filtersId="2005628"`、`solutionId="1000352776"`，`commonVOs` 传 `userIds: ["<userId>"]` 或 `managerReferIds: ["2672052221219073"]`（供应商）；若返回 `roleCode=null` + `controlEntityTypeName="高级设置"`，即「特殊数据权限（`DATAPERMISSION003`）」挂在个人名下的白名单限制。
+
+### 3. 供应商档案全量查询与银行账户维护（`aa_vendorlist`）
+- **全量供应商（含全组织分配）**：`POST /iuap-apdoc-vendor/bill/list?serviceCode=aa_vendorlist&locale=zh_CN&terminalType=1`（⚠️ 必须用 `totalCount: 1` + `pageSize: 50` 翻页；去掉默认 `vendorApplyRange_isCreator=1` 可拿全组织分配记录）。
+- **查询网点档案（带联行号）**：`POST /iuap-apdoc-vendor/bill/ref/getRefData?terminalType=1&serviceCode=aa_vendorlist&locale=zh_CN`，`refCode="ucfbasedoc.bd_bankdotref"`，`simpleVOs: [{"field":"name","op":"like","value1":"<关键词>"}]`（优先选带 `linenumber` 联行号的支行记录）。
+- **补录供应商银行账户**：先 `GET /iuap-apdoc-vendor/bill/detail?billnum=aa_vendor&id=<vid>&orgId=<orgId>&serviceCode=aa_vendorlist&terminalType=1` 取完整详情，主表与 `vendorextends` 置 `_status="Update"`，`vendorbanks` 追加含 `_status="Insert"`、`defaultbank=true`、`stopstatus=false`、`accountType=0`、`country`/`currency`/`bank`/`openaccountbank`/`accountname:{zh_CN}`/`account` 的行后，`POST /iuap-apdoc-vendor/bill/save?action=save&terminalType=1&serviceCode=aa_vendorlist&locale=zh_CN`（`body={"billnum":"aa_vendor","data":JSON.stringify(detail)}`），保存后可用资金付款 `yssupplier.aa_vendorbankref` 验证即时带出。
